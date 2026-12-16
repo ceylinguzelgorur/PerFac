@@ -1,0 +1,124 @@
+using PerFac.Exceptions;
+
+namespace PerFac.Models;
+
+/// <summary>
+/// Bütün izin türlerinin ortak üst sınıfı. Durumu yalnızca Approve, Reject ve Cancel değiştirir.
+/// </summary>
+public abstract class LeaveRequest
+{
+    private DateTime _startDate;
+    private DateTime _endDate;
+
+    protected LeaveRequest(LeaveKind leaveKind)
+    {
+        LeaveKind = leaveKind;
+    }
+
+    protected LeaveRequest(LeaveKind leaveKind, Employee employee, DateTime startDate,
+        DateTime endDate, string? reason) : this(leaveKind)
+    {
+        Employee = employee;
+        StartDate = startDate;
+        EndDate = endDate;
+        DayCount = CountDays(StartDate, EndDate);
+        Reason = reason;
+        CreatedAt = DateTime.Now;
+    }
+
+    public int Id { get; private set; }
+
+    public int EmployeeId { get; private set; }
+
+    public Employee? Employee { get; private set; }
+
+    /// <summary>Tek tablo kalıtımında ayrıştırıcı sütun.</summary>
+    public LeaveKind LeaveKind { get; private set; }
+
+    public DateTime StartDate
+    {
+        get => _startDate;
+        private set => _startDate = value.Date;
+    }
+
+    public DateTime EndDate
+    {
+        get => _endDate;
+        private set
+        {
+            if (value.Date < StartDate)
+                throw new BusinessRuleException("Bitiş tarihi başlangıç tarihinden önce olamaz."); // İZ1
+            _endDate = value.Date;
+        }
+    }
+
+    public int DayCount { get; private set; }
+
+    public LeaveStatus Status { get; private set; } = LeaveStatus.Pending;
+
+    public string? Reason { get; private set; }
+
+    public string? AdminComment { get; private set; }
+
+    public DateTime CreatedAt { get; private set; }
+
+    public DateTime? DecidedAt { get; private set; }
+
+    public int? DecidedByAdminId { get; private set; }
+
+    public Admin? DecidedByAdmin { get; private set; }
+
+    /// <summary>Bu talebe bağlı rapor evrakı (en fazla bir tane).</summary>
+    public Document? Document { get; private set; }
+
+    // Çok biçimlilik: her izin türü bu iki soruya kendi cevabını verir.
+    public abstract bool RequiresDocument { get; }
+
+    public abstract bool DeductsFromQuota { get; }
+
+    public void Approve(Admin admin)
+    {
+        EnsurePending();
+        Decide(LeaveStatus.Approved, admin, null);
+    }
+
+    public void Reject(Admin admin, string comment)
+    {
+        EnsurePending();
+        if (string.IsNullOrWhiteSpace(comment))
+            throw new BusinessRuleException("Red için gerekçe yazmak zorunludur."); // İZ9
+        Decide(LeaveStatus.Rejected, admin, comment.Trim());
+    }
+
+    public void Cancel()
+    {
+        EnsurePending();
+        Status = LeaveStatus.Cancelled;
+    }
+
+    /// <summary>Pazar günleri hariç takvim günlerini sayar; iki uç da dahildir (İZ4).</summary>
+    public static int CountDays(DateTime startDate, DateTime endDate)
+    {
+        int count = 0;
+        for (DateTime day = startDate.Date; day <= endDate.Date; day = day.AddDays(1))
+        {
+            if (day.DayOfWeek != DayOfWeek.Sunday)
+                count++;
+        }
+        return count;
+    }
+
+    private void EnsurePending()
+    {
+        if (Status != LeaveStatus.Pending)
+            throw new BusinessRuleException("Yalnızca bekleyen talep üzerinde işlem yapılabilir."); // İZ8
+    }
+
+    private void Decide(LeaveStatus status, Admin admin, string? comment)
+    {
+        Status = status;
+        DecidedByAdminId = admin.Id;
+        AdminComment = comment;
+        DecidedAt = DateTime.Now;
+    }
+}
