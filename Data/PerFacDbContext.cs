@@ -1,0 +1,79 @@
+using Microsoft.EntityFrameworkCore;
+using PerFac.Models;
+
+namespace PerFac.Data;
+
+public class PerFacDbContext : DbContext
+{
+    public PerFacDbContext(DbContextOptions<PerFacDbContext> options) : base(options)
+    {
+    }
+
+    public DbSet<Department> Departments => Set<Department>();
+    public DbSet<User> Users => Set<User>();
+    public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
+    public DbSet<Document> Documents => Set<Document>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Department>(entity =>
+        {
+            entity.Property(d => d.Name).HasMaxLength(100);
+            entity.HasIndex(d => d.Name).IsUnique();
+        });
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            // Tek tablo kalıtımı: Admin ve Employee aynı Users tablosunda, Role sütunuyla ayrılır.
+            entity.HasDiscriminator(u => u.Role)
+                .HasValue<Admin>(UserRole.Admin)
+                .HasValue<Employee>(UserRole.Employee);
+            entity.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
+
+            entity.Property(u => u.Username).HasMaxLength(50);
+            entity.Property(u => u.PasswordHash).HasMaxLength(100);
+            entity.Property(u => u.FirstName).HasMaxLength(50);
+            entity.Property(u => u.LastName).HasMaxLength(50);
+            entity.Property(u => u.Email).HasMaxLength(150);
+            entity.Property(u => u.Phone).HasMaxLength(20);
+            entity.Property(u => u.HireDate).HasColumnType("date");
+            entity.HasIndex(u => u.Username).IsUnique();
+            entity.HasIndex(u => u.Email).IsUnique();
+
+            entity.HasOne(u => u.Department).WithMany(d => d.Users)
+                .HasForeignKey(u => u.DepartmentId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<LeaveRequest>(entity =>
+        {
+            // Tek tablo kalıtımı: izin türleri LeaveKind sütunuyla ayrılır.
+            entity.HasDiscriminator(l => l.LeaveKind)
+                .HasValue<AnnualLeave>(LeaveKind.Annual)
+                .HasValue<SickLeave>(LeaveKind.Sick);
+            entity.Property(l => l.LeaveKind).HasConversion<string>().HasMaxLength(20);
+
+            entity.Property(l => l.Status).HasConversion<string>().HasMaxLength(20);
+            entity.Property(l => l.StartDate).HasColumnType("date");
+            entity.Property(l => l.EndDate).HasColumnType("date");
+            entity.Property(l => l.Reason).HasMaxLength(500);
+            entity.Property(l => l.AdminComment).HasMaxLength(500);
+
+            entity.HasOne(l => l.Employee).WithMany(e => e.LeaveRequests)
+                .HasForeignKey(l => l.EmployeeId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(l => l.DecidedByAdmin).WithMany()
+                .HasForeignKey(l => l.DecidedByAdminId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Document>(entity =>
+        {
+            entity.Property(d => d.DocumentType).HasConversion<string>().HasMaxLength(20);
+            entity.Property(d => d.FileName).HasMaxLength(255);
+            entity.Property(d => d.StoredPath).HasMaxLength(500);
+
+            entity.HasOne(d => d.Employee).WithMany(e => e.Documents)
+                .HasForeignKey(d => d.EmployeeId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(d => d.LeaveRequest).WithOne(l => l.Document)
+                .HasForeignKey<Document>(d => d.LeaveRequestId).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+}
