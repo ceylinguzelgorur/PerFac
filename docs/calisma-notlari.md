@@ -154,3 +154,101 @@ Hayır. Ekranda zaten yalnızca kendi talepleri görünür. Ekran atlansa bile s
 
 **5. Neden `RecordListControl` ile `ManagedListControl` ayrı?**
 Her liste arama ve tablo ister, ama her liste "Pasife al" istemez. Ayırmasaydık izin ekranı kullanmadığı metotları boş yazmak zorunda kalırdı.
+
+## Adım 5: izin onayı ve evrak
+
+Admin bekleyen izin taleplerini onaylıyor ya da gerekçe yazarak reddediyor. Personel evrak yüklüyor, açıyor, indiriyor ve siliyor. Hastalık izni artık rapor dosyasıyla birlikte gönderiliyor. Dosyalar veritabanında değil, ayarlarda belirtilen klasörde duruyor.
+
+### Sınıflar ve OOP kavramları
+
+| Sınıf | Görevi | OOP kavramı |
+| --- | --- | --- |
+| `LeaveRequest` (eklenen `AttachReport`) | Raporu talebe bağlar; `Approve` raporsuz hastalık iznini geri çevirir | Kapsülleme ve çok biçimlilik (`RequiresDocument`) |
+| `Document` (eklenen `IsLinkedToApprovedLeave`) | "Onaylı bir izne bağlı mıyım?" sorusunu cevaplar | Kapsülleme |
+| `IDocumentStorage` | Dosya saklama sözleşmesi: `Save`, `Read`, `Delete` | Arayüz |
+| `FileSystemDocumentStorage` | Dosyaları klasörde GUID adıyla saklar | Arayüzü uygulama |
+| `DocumentStorageExtensions` | "Dosyayı sakla, kayıt olmazsa geri sil" adımı | Arayüz üzerinde çalışan genişletme metodu |
+| `DocumentFile` | Dosyanın adı ve içeriği; tür ve boyutu kendi kontrol eder | Kapsülleme: geçersiz nesne yaratılamaz |
+| `FileErrors` | Dosya hatalarını anlaşılır mesaja çevirir | Generic metot, istisna yönetimi |
+| `IDocumentRepository`, `DocumentRepository` | Evrak sorguları ve silme | Arayüz kalıtımı, `Repository<Document>`'ten kalıtım |
+| `IDocumentService`, `DocumentService` | Evrak kuralları (E1-E5) ve yetki (İZ10) | Arayüz, constructor injection |
+| `EmployeeGuard` | "Çağıran aktif bir personel mi?" kontrolü | Statik yardımcı; iki servis ortak kullanır |
+| `LeaveListControl` | İzin tablolarının ortak sütunları ve renkleri | Ara soyut sınıf |
+| `MyLeavesControl`, `LeaveApprovalsControl` | Personelin ve Admin'in izin ekranı | Kalıtım |
+| `DocumentListControl` | Evrak tablolarının ortak sütunları, Aç ve İndir | Ara soyut sınıf |
+| `MyDocumentsControl`, `DocumentsControl` | Personelin ve Admin'in evrak ekranı | Kalıtım, `LoadRecords` için `override` |
+| `RejectLeaveForm`, `DocumentUploadForm` | Ret ve yükleme pencereleri | Kalıtım (`EditForm`), `SaveRecord` için `override` |
+| `DocumentFiles` | Dosya seçme, açma ve indirme pencereleri | Statik yardımcı sınıf |
+
+### Önemli metotlar adım adım
+
+**`LeaveService.Approve` ve `Reject` (onay akışı)**
+
+İkisi de ortak `Decide` metodunu çağırır; yalnızca verilecek karar farklıdır. Karar, parametre olarak giden küçük bir fonksiyondur (`Action<LeaveRequest, Admin>`).
+
+1. `AdminGuard.EnsureAdmin` çağıranı veritabanından yeniden okur. Aktif bir Admin değilse işlem durur.
+2. Talep, raporuyla birlikte ve güncel haliyle okunur. Personel bu arada iptal etmiş olabilir.
+3. `request.Approve(admin)` ya da `request.Reject(admin, comment)` çağrılır. Talebin bekleyen olduğunu (İZ8), gerekçenin yazıldığını (İZ9) ve hastalık izninde raporun durduğunu (İZ7) `LeaveRequest` kendisi kontrol eder.
+4. Durum, karar tarihi ve kararı veren Admin kaydedilir.
+5. Ekran listeyi yeniler; talep bekleyenlerden çıkar. "Bekleyen izin" kartı, Ana sayfa her açıldığında yeniden sayılır.
+
+Bu metotta kota ile ilgili satır yoktur. Kalan hak taleplerin durumundan hesaplandığı için ayrıca düşülmez.
+
+**`LeaveService.Create` (hastalık izni kısmı)**
+
+1. Tarih, çakışma ve kota kuralları Adım 4'teki gibi kontrol edilir.
+2. `request.RequiresDocument` sorulur. Yıllık izin `false` döner ve hemen kaydedilir; hastalık izni `true` döner.
+3. `AddWithReport` dosya seçilmemişse hata verir (İZ7).
+4. `DocumentFile.ReadFrom` türü ve boyutu kontrol eder.
+5. Dosya klasöre yazılır, `AttachReport` ile talebe bağlanır. Talep ve rapor kaydı veritabanına aynı anda yazılır.
+6. Veritabanı hata verirse az önce yazılan dosya geri silinir.
+
+**`DocumentService.Upload` (evrak yükleme)**
+
+1. Çağıranın aktif bir personel olduğu kontrol edilir.
+2. `DocumentFile.ReadFrom` dosyayı okur. Uzantı PDF, JPG veya PNG olmalı, boyut 10 MB'ı geçmemelidir (E2). Dosyanın ilk baytlarına da bakılır; adı `.pdf` yapılmış bir program böyle yakalanır.
+3. Aynı türde eski evrak aranır. Rapor bunun dışındadır (E3).
+4. `FileSystemDocumentStorage.Save` yeni bir GUID üretir ve dosyayı bu adla yazar (E4).
+5. Yeni kayıt eklenir, eski kayıt silinir. İkisi tek veritabanı işleminde olur.
+6. En son eski dosya diskten silinir.
+
+**`DocumentService.Delete` (E5)**
+
+1. Evrak bulunur. Başkasınınsa "bulunamadı" denir (İZ10).
+2. `IsLinkedToApprovedLeave` true ise silme reddedilir.
+3. Önce veritabanı kaydı, sonra dosya silinir. Tersi olsaydı ve veritabanı hata verseydi, dosyası olmayan bir kayıt kalırdı.
+
+**`FileSystemDocumentStorage.GetPath` (yol güvenliği)**
+
+Yalnızca GUID biçimindeki adları kabul eder. Veritabanına `..\..\gizli.pdf` gibi bir ad yazılmış olsa bile klasörün dışındaki dosyaya ulaşılamaz.
+
+### Bilmen gereken kararlar
+
+- **Yıllık izin günleri talep açılınca ayrılır, onayda ikinci kez düşmez.** İZ6 "kalan = 14 − (onaylı ve bekleyen günler)" der. Onayda kalan sayı değişmez; ret ve iptalde günler geri gelir. Böylece personel 14 günlük iki ayrı talebi aynı anda bekletemez.
+- **Dosya sınırı 10 MB'dır** (E2).
+- **Bekleyen talebe bağlı rapor silinebilir.** E5 yalnızca onaylı izni korur. Raporu silinen talep onaylanamaz; Admin reddeder ya da personel iptal edip yeniden açar.
+- "Eksik evraklar" yazısında Rapor yer almaz, çünkü yalnızca hastalıkta gerekir.
+- "Aç" düğmesi asıl dosyayı değil geçici bir kopyayı açar. Kopyalar oturum kapanınca silinir; o sırada açık olan dosya sonraki sefere kalır.
+- Klasör `appsettings.json` içindeki `Storage:Path` ayarıdır. Boşsa `%AppData%\PerFac\Evraklar` kullanılır. Program iki bilgisayarda kullanılacaksa ikisi de aynı ortak klasörü göstermelidir.
+- Evrak tablosu Adım 1'de hazırdı; bu adımda yeni migration yoktur.
+
+### Karşılaşılan hata (raporda kullanılabilir)
+
+Aynı tür evrak ikinci kez yüklenince eski dosya siliniyor ama eski kayıt listede kalıyordu. Silinecek kayıt `AsNoTracking` ile okunmuştu, EF Core ise aynı kaydın başka bir kopyasını zaten takip ediyordu; silme işareti bu yüzden etkisiz kaldı. Çözüm, silmeyi EF Core'un takip ettiği kayıt üzerinden yapmaktı (`DocumentRepository.AddAndRemoveOld`).
+
+### Sunumda sorulabilecek sorular
+
+**1. Dosyaları neden veritabanına koymadınız?**
+Büyük dosyalar veritabanını ve yedeklerini şişirir. Biz dosyayı klasörde, adını ve sahibini veritabanında tutuyoruz.
+
+**2. `IDocumentStorage` arayüzü ne işe yarıyor?**
+Servis yalnızca `Save`, `Read` ve `Delete` metotlarını bilir, dosyanın nerede durduğunu bilmez. Yarın dosyaları buluta taşımak istersek yeni bir sınıf yazıp `Program.cs`'te tek satır değiştiririz.
+
+**3. Onaylama sırasında kapsülleme ve çok biçimlilik nerede?**
+`Status` dışarıdan atanamaz; servis `Approve` metodunu çağırır ve sınıf kendi kurallarını kontrol eder. Bu kapsüllemedir. `Approve` içindeki `RequiresDocument` sorusuna yıllık izin `false`, hastalık izni `true` der. Bu da çok biçimliliktir.
+
+**4. Biri adı `../../` ile başlayan bir dosya yüklese ne olur?**
+Bir şey olmaz. Kullanıcının verdiği ad yalnızca ekranda göstermek için saklanır. Diskteki adı program GUID olarak üretir.
+
+**5. Personel başkasının evrakını görebilir mi?**
+Hayır. Listede yalnızca kendi evrakları vardır. Ekran atlansa bile `DocumentService` evrakın sahibini kontrol eder ve "Evrak bulunamadı" der.
