@@ -1,0 +1,26 @@
+using PerFac.Models;
+
+namespace PerFac.Services;
+
+/// <summary>
+/// Personel yönetimi sözleşmesi. Her metot çağıranı (caller) alır ve Admin değilse
+/// BusinessRuleException fırlatır.
+/// </summary>
+public interface IUserService
+{
+    /// <summary>Aktif ve pasif bütün kullanıcılar, departmanlarıyla birlikte.</summary>
+    List<User> GetAll(User caller);
+
+    /// <summary>Kullanıcıyı geçici şifreyle ekler; ilk girişte şifre değiştirmek zorunludur.</summary>
+    void Create(User caller, UserRole role, UserData data);
+
+    /// <summary>Rol ve şifre dışındaki bilgileri günceller.</summary>
+    void Update(User caller, int userId, UserData data);
+
+    void Deactivate(User caller, int userId);
+
+    void Activate(User caller, int userId);
+
+    /// <summary>Şifresini unutan kullanıcıya yeniden geçici şifre verir (P2).</summary>
+    void ResetPassword(User caller, int userId);
+}
