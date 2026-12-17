@@ -1,4 +1,3 @@
-using DevExpress.Utils;
 using DevExpress.XtraEditors;
 using PerFac.Models;
 using PerFac.Services;
@@ -6,7 +5,7 @@ using PerFac.Services;
 namespace PerFac.Forms.Controls;
 
 /// <summary>Personelin kendi izin talepleri ve kalan izin hakkı.</summary>
-public class MyLeavesControl : RecordListControl<LeaveRequest>
+public class MyLeavesControl : LeaveListControl
 {
     private readonly ILeaveService _leaveService;
     private readonly User _caller;
@@ -18,12 +17,8 @@ public class MyLeavesControl : RecordListControl<LeaveRequest>
         _leaveService = leaveService;
         _caller = caller;
 
-        AddColumn(nameof(LeaveRequest.LeaveKind), "İzin türü");
-        AddColumn(nameof(LeaveRequest.StartDate), "Başlangıç");
-        AddColumn(nameof(LeaveRequest.EndDate), "Bitiş");
-        AddColumn(nameof(LeaveRequest.DayCount), "Gün sayısı");
-        AddColumn(nameof(LeaveRequest.Status), "Durum");
-        AddColumn(nameof(LeaveRequest.Reason), "Açıklama");
+        AddLeaveColumns();
+        AddColumn(nameof(LeaveRequest.AdminComment), "Red gerekçesi");
 
         AddButton("Yeni talep", AppIcons.Add, () => ShowEditForm(() => new LeaveRequestForm(_leaveService, _caller)));
         _cancelButton = AddButton("İptal et", AppIcons.Cancel, CancelSelected);
@@ -36,25 +31,6 @@ public class MyLeavesControl : RecordListControl<LeaveRequest>
         int year = DateTime.Today.Year;
         _balance.Text = $"Kalan yıllık izin:   {DescribeBalance(year)}   |   {DescribeBalance(year + 1)}";
         return _leaveService.GetOwnRequests(_caller);
-    }
-
-    protected override int GetId(LeaveRequest record) => record.Id;
-
-    protected override string? GetDisplayText(object? value) => value switch
-    {
-        LeaveKind kind => Ui.GetLeaveKindName(kind),
-        LeaveStatus status => Ui.GetLeaveStatusName(status),
-        DateTime date => date.ToString("dd.MM.yyyy"),
-        _ => null
-    };
-
-    protected override void StyleCell(LeaveRequest record, object? value, AppearanceObject appearance)
-    {
-        if (value is LeaveStatus status)
-        {
-            appearance.ForeColor = Ui.GetLeaveStatusColor(status);
-            appearance.FontStyleDelta = FontStyle.Bold;
-        }
     }
 
     protected override void UpdateButtons() =>
@@ -71,7 +47,7 @@ public class MyLeavesControl : RecordListControl<LeaveRequest>
         if (SelectedRecord is { } request)
         {
             ConfirmAndRun(
-                $"{request.StartDate:dd.MM.yyyy} - {request.EndDate:dd.MM.yyyy} tarihli talebiniz iptal edilsin mi?",
+                $"{Ui.DescribeDates(request)} tarihli talebiniz iptal edilsin mi?",
                 () => _leaveService.Cancel(_caller, request.Id));
         }
     }

@@ -111,6 +111,7 @@ public class MainForm : AppForm
     {
         AppScreen.Employees => new UsersControl(_userService, _departmentService, _user),
         AppScreen.Departments => new DepartmentsControl(_departmentService, _user),
+        AppScreen.LeaveApprovals => new LeaveApprovalsControl(_leaveService, _documentService, _user),
         AppScreen.Documents => new DocumentsControl(_documentService, _userService, _user),
         AppScreen.MyLeaves => new MyLeavesControl(_leaveService, _user),
         AppScreen.MyDocuments => new MyDocumentsControl(_documentService, _user),
