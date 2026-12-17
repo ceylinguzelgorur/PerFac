@@ -1,5 +1,7 @@
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
+using DevExpress.XtraLayout;
+using DevExpress.XtraLayout.Utils;
 using PerFac.Models;
 using PerFac.Services;
 
@@ -14,10 +16,12 @@ public class LeaveRequestForm : EditForm
     private readonly DateEdit _startDate = new();
     private readonly DateEdit _endDate = new();
     private readonly MemoEdit _reason = new();
+    private readonly ButtonEdit _report = DocumentFiles.CreatePicker();
+    private readonly LayoutControlItem _reportField;
     private readonly LabelControl _summary;
 
     public LeaveRequestForm(ILeaveService leaveService, User caller)
-        : base("Yeni izin talebi", new Size(480, 360))
+        : base("Yeni izin talebi", new Size(480, 400))
     {
         _leaveService = leaveService;
         _caller = caller;
@@ -33,25 +37,36 @@ public class LeaveRequestForm : EditForm
         AddField("Başlangıç tarihi", _startDate);
         AddField("Bitiş tarihi", _endDate);
         AddField("Açıklama (isteğe bağlı)", _reason);
+        _reportField = AddField("Rapor dosyası (zorunlu)", _report);
         _summary = AddInfo(" ");
         AddButtons("Gönder", AppIcons.Send);
 
         FormRules.Must(Validator, _startDate, () => _startDate.EditValue is DateTime, "Başlangıç tarihini seçin.");
         FormRules.Must(Validator, _endDate, () => _endDate.EditValue is DateTime, "Bitiş tarihini seçin.");
+        FormRules.Must(Validator, _report, () => !IsReportNeeded || _report.Text.Length > 0,
+            "Hastalık izni için rapor dosyası seçin.");
 
+        _kind.EditValueChanged += (_, _) => UpdateReportField();
         _startDate.EditValueChanged += (_, _) => UpdateSummary();
         _endDate.EditValueChanged += (_, _) => UpdateSummary();
     }
 
+    /// <summary>Yalnızca alanı göstermek içindir; kuralı serviste izin türünün kendisi koyar (İZ7).</summary>
+    private bool IsReportNeeded => _kind.EditValue is LeaveKind.Sick;
+
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
+        UpdateReportField();
         UpdateSummary();
     }
 
     protected override void SaveRecord() =>
         _leaveService.Create(_caller, (LeaveKind)_kind.EditValue, _startDate.DateTime, _endDate.DateTime,
-            _reason.Text);
+            _reason.Text, IsReportNeeded ? _report.Text : null);
+
+    private void UpdateReportField() =>
+        _reportField.Visibility = IsReportNeeded ? LayoutVisibility.Always : LayoutVisibility.Never;
 
     /// <summary>Yalnızca bilgi verir; kuralların asıl kontrolü serviste yapılır.</summary>
     private void UpdateSummary()

@@ -16,6 +16,21 @@ public class LeaveRepository : Repository<LeaveRequest>, ILeaveRepository
             .OrderByDescending(l => l.StartDate).ThenByDescending(l => l.Id)
             .ToList());
 
+    public List<LeaveRequest> GetPending() => DatabaseErrors.Run(() =>
+        Context.LeaveRequests.AsNoTracking()
+            .Include(l => l.Employee)
+            .Include(l => l.Document)
+            .Where(l => l.Status == LeaveStatus.Pending)
+            .OrderBy(l => l.CreatedAt).ThenBy(l => l.Id)
+            .ToList());
+
+    public LeaveRequest? GetByIdWithDocument(int id) => DatabaseErrors.Run(() =>
+    {
+        // Bellekteki eski kopyalar unutulur; talep başka bilgisayarda değişmiş olabilir.
+        Context.ChangeTracker.Clear();
+        return Context.LeaveRequests.Include(l => l.Document).FirstOrDefault(l => l.Id == id);
+    });
+
     public int CountPending() => DatabaseErrors.Run(() =>
         Context.LeaveRequests.Count(l => l.Status == LeaveStatus.Pending));
 }

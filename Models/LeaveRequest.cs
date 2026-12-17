@@ -8,6 +8,7 @@ namespace PerFac.Models;
 public abstract class LeaveRequest
 {
     public const int MaxReasonLength = 500;
+    public const int MaxCommentLength = 500;
 
     private DateTime _startDate;
     private DateTime _endDate;
@@ -88,9 +89,21 @@ public abstract class LeaveRequest
     public bool OverlapsWith(LeaveRequest other) =>
         StartDate <= other.EndDate && other.StartDate <= EndDate;
 
+    /// <summary>Rapor isteyen türe raporunu bağlar (İZ7). Bir talebin en fazla bir raporu olur.</summary>
+    public void AttachReport(string fileName, string storedPath)
+    {
+        EnsurePending();
+        if (!RequiresDocument || Document != null)
+            throw new BusinessRuleException("Bu izin talebine rapor eklenemez.");
+        Document = new Document(Employee!, DocumentType.MedicalReport, fileName, storedPath, this);
+    }
+
     public void Approve(Admin admin)
     {
         EnsurePending();
+        // Personel, talep beklerken raporunu silebilir (E5); raporsuz kalan talep onaylanamaz.
+        if (RequiresDocument && Document == null) // İZ7
+            throw new BusinessRuleException("Rapor evrakı olmayan hastalık izni onaylanamaz.");
         Decide(LeaveStatus.Approved, admin, null);
     }
 
@@ -99,7 +112,10 @@ public abstract class LeaveRequest
         EnsurePending();
         if (string.IsNullOrWhiteSpace(comment))
             throw new BusinessRuleException("Red için gerekçe yazmak zorunludur."); // İZ9
-        Decide(LeaveStatus.Rejected, admin, comment.Trim());
+        comment = comment.Trim();
+        if (comment.Length > MaxCommentLength)
+            throw new BusinessRuleException($"Red gerekçesi en fazla {MaxCommentLength} karakter olabilir.");
+        Decide(LeaveStatus.Rejected, admin, comment);
     }
 
     public void Cancel()

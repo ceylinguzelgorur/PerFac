@@ -3,8 +3,8 @@ using PerFac.Models;
 namespace PerFac.Services;
 
 /// <summary>
-/// İzin işlemleri sözleşmesi. CountPending dışındaki metotlar yalnızca çağıran personelin (caller)
-/// kendi taleplerinde çalışır (İZ10); çağıran personel değilse BusinessRuleException fırlatır.
+/// İzin işlemleri sözleşmesi. Personel metotları yalnızca çağıranın (caller) kendi taleplerinde çalışır (İZ10),
+/// Admin metotları yalnızca Admin'e açıktır; yetkisi olmayan çağrıda BusinessRuleException fırlatılır.
 /// </summary>
 public interface ILeaveService
 {
@@ -14,11 +14,22 @@ public interface ILeaveService
     LeaveBalance GetOwnBalance(User caller, int year);
 
     /// <summary>Bekleyen yeni bir talep açar; İZ1-İZ7 kurallarından biri bozulursa kayıt yapılmaz.</summary>
-    void Create(User caller, LeaveKind kind, DateTime startDate, DateTime endDate, string? reason);
+    /// <param name="reportPath">Rapor dosyasının yolu; yalnızca rapor isteyen türlerde kullanılır (İZ7).</param>
+    void Create(User caller, LeaveKind kind, DateTime startDate, DateTime endDate, string? reason,
+        string? reportPath);
 
     /// <summary>Bekleyen talebi iptal eder (İZ8).</summary>
     void Cancel(User caller, int requestId);
 
-    /// <summary>Bekleyen bütün taleplerin sayısı; yalnızca Admin görebilir.</summary>
+    /// <summary>Admin: bekleyen bütün talepler, personeli ve raporuyla birlikte.</summary>
+    List<LeaveRequest> GetPending(User caller);
+
+    /// <summary>Admin: bekleyen talebi onaylar (İZ8).</summary>
+    void Approve(User caller, int requestId);
+
+    /// <summary>Admin: bekleyen talebi reddeder; gerekçe zorunludur (İZ8, İZ9).</summary>
+    void Reject(User caller, int requestId, string comment);
+
+    /// <summary>Admin: bekleyen bütün taleplerin sayısı.</summary>
     int CountPending(User caller);
 }

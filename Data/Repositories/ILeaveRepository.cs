@@ -8,5 +8,11 @@ public interface ILeaveRepository : IRepository<LeaveRequest>
     /// <summary>Bir personelin bütün talepleri, en yeni tarih üstte. Yalnızca okumak içindir.</summary>
     List<LeaveRequest> GetByEmployee(int employeeId);
 
+    /// <summary>Bekleyen bütün talepler, personeli ve raporuyla birlikte; en eski talep üstte. Yalnızca okumak içindir.</summary>
+    List<LeaveRequest> GetPending();
+
+    /// <summary>Talebi raporuyla birlikte, veritabanındaki güncel haliyle okur.</summary>
+    LeaveRequest? GetByIdWithDocument(int id);
+
     int CountPending();
 }

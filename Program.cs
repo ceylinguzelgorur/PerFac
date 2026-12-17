@@ -28,10 +28,13 @@ internal static class Program
         if (settings == null)
             return;
 
-        while (RunSession(settings))
+        bool continueWithNewSession;
+        do
         {
-            // Çıkış yapıldı: yeni oturum giriş formuyla baştan başlar (G4).
-        }
+            // Çıkış yapıldıysa yeni oturum giriş formuyla baştan başlar (G4).
+            continueWithNewSession = RunSession(settings);
+            DocumentFiles.DeleteTemporaryCopies();
+        } while (continueWithNewSession);
     }
 
     /// <summary>
@@ -44,10 +47,11 @@ internal static class Program
         IUserRepository users = new UserRepository(context);
         IDepartmentRepository departments = new DepartmentRepository(context);
         ILeaveRepository leaveRequests = new LeaveRepository(context);
+        IDocumentStorage documentStorage = new FileSystemDocumentStorage(settings.DocumentFolder);
         IAuthService authService = new AuthService(users);
         IUserService userService = new UserService(users, departments, settings.TemporaryPassword);
         IDepartmentService departmentService = new DepartmentService(departments, users);
-        ILeaveService leaveService = new LeaveService(leaveRequests, users);
+        ILeaveService leaveService = new LeaveService(leaveRequests, users, documentStorage);
 
         using var loginForm = new LoginForm(authService);
         Application.Run(loginForm);
@@ -85,7 +89,8 @@ internal static class Program
     {
         IConfiguration configuration = LoadConfiguration();
         var settings = new StartupSettings(
-            AppConfiguration.CreateDbOptions(configuration), configuration["Seed:TemporaryPassword"]);
+            AppConfiguration.CreateDbOptions(configuration), configuration["Seed:TemporaryPassword"],
+            AppConfiguration.GetDocumentFolder(configuration));
 
         using var context = new PerFacDbContext(settings.DbOptions);
         DatabaseErrors.Run(() =>
@@ -112,5 +117,6 @@ internal static class Program
     private static DialogResult ShowError(string message, MessageBoxButtons buttons) =>
         XtraMessageBox.Show(message, Ui.AppName, buttons, MessageBoxIcon.Error);
 
-    private sealed record StartupSettings(DbContextOptions<PerFacDbContext> DbOptions, string? TemporaryPassword);
+    private sealed record StartupSettings(DbContextOptions<PerFacDbContext> DbOptions, string? TemporaryPassword,
+        string DocumentFolder);
 }

@@ -30,7 +30,8 @@ public abstract class EditForm : AppForm
     /// <summary>Servis çağrısı. İş kuralı hatası fırlatırsa mesaj gösterilir ve pencere açık kalır.</summary>
     protected abstract void SaveRecord();
 
-    protected void AddField(string caption, Control editor) => _layout.AddItem(caption, editor);
+    /// <summary>Alan ekler; sonradan gizlenecekse dönen öğe kullanılır.</summary>
+    protected LayoutControlItem AddField(string caption, Control editor) => _layout.AddItem(caption, editor);
 
     /// <summary>Bilgi yazısı ekler; sonradan değişecekse dönen etiket kullanılır.</summary>
     protected LabelControl AddInfo(string text)

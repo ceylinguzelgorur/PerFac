@@ -56,7 +56,7 @@ public class PerFacDbContext : DbContext
             entity.Property(l => l.StartDate).HasColumnType("date");
             entity.Property(l => l.EndDate).HasColumnType("date");
             entity.Property(l => l.Reason).HasMaxLength(LeaveRequest.MaxReasonLength);
-            entity.Property(l => l.AdminComment).HasMaxLength(500);
+            entity.Property(l => l.AdminComment).HasMaxLength(LeaveRequest.MaxCommentLength);
 
             entity.HasOne(l => l.Employee).WithMany(e => e.LeaveRequests)
                 .HasForeignKey(l => l.EmployeeId).OnDelete(DeleteBehavior.Restrict);
