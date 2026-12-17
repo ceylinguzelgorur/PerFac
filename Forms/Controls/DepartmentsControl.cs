@@ -3,8 +3,8 @@ using PerFac.Services;
 
 namespace PerFac.Forms.Controls;
 
-/// <summary>Admin'in departman listesi. Ortak davranış RecordListControl'den gelir.</summary>
-public class DepartmentsControl : RecordListControl<Department>
+/// <summary>Admin'in departman listesi. Ortak davranış ManagedListControl'den gelir.</summary>
+public class DepartmentsControl : ManagedListControl<Department>
 {
     private readonly IDepartmentService _departmentService;
     private readonly User _caller;

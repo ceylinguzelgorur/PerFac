@@ -5,7 +5,7 @@ using PerFac.Services;
 namespace PerFac.Forms.Controls;
 
 /// <summary>Admin'in personel listesi. Ortak listeye departman filtresi ve geçici şifre ekler.</summary>
-public class UsersControl : RecordListControl<User>
+public class UsersControl : ManagedListControl<User>
 {
     private const int AllDepartments = 0;
 

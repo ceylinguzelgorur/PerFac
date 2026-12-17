@@ -1,3 +1,4 @@
+using DevExpress.Utils;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Base;
@@ -6,8 +7,8 @@ using DevExpress.XtraGrid.Views.Grid;
 namespace PerFac.Forms.Controls;
 
 /// <summary>
-/// Yönetim listelerinin ortak üst sınıfı: arama kutusu, Ekle / Düzenle / Pasife al düğmeleri ve tablo.
-/// Alt sınıf, hangi kaydın nasıl okunup değiştirileceğini soyut metotlarla belirler.
+/// Bütün liste ekranlarının ortak üst sınıfı: arama kutusu, düğme çubuğu ve tablo.
+/// Alt sınıf sütunlarını, düğmelerini ve kayıtların nereden okunacağını belirler.
 /// </summary>
 public abstract class RecordListControl<T> : XtraUserControl where T : class
 {
@@ -19,8 +20,6 @@ public abstract class RecordListControl<T> : XtraUserControl where T : class
         AutoSize = true,
         Padding = new Padding(8)
     };
-    private readonly SimpleButton _editButton;
-    private readonly SimpleButton _toggleButton;
 
     protected RecordListControl()
     {
@@ -34,27 +33,13 @@ public abstract class RecordListControl<T> : XtraUserControl where T : class
         var search = new SearchControl { Client = _grid, Width = 180 };
         search.Properties.NullValuePrompt = "Ara...";
         AddToToolbar(search);
-        AddButton("Ekle", AddRecord);
-        _editButton = AddButton("Düzenle", EditSelected);
-        _toggleButton = AddButton("Pasife al", ToggleSelected);
     }
 
     protected T? SelectedRecord => _view.GetFocusedRow() as T;
 
     protected abstract List<T> LoadRecords();
 
-    /// <summary>Ekle/düzenle penceresini oluşturur; yeni kayıt için record null gelir.</summary>
-    protected abstract EditForm CreateEditForm(T? record);
-
     protected abstract int GetId(T record);
-
-    protected abstract string GetName(T record);
-
-    protected abstract bool IsActive(T record);
-
-    protected abstract void Activate(T record);
-
-    protected abstract void Deactivate(T record);
 
     protected override void OnLoad(EventArgs e)
     {
@@ -108,8 +93,31 @@ public abstract class RecordListControl<T> : XtraUserControl where T : class
         ReloadRecords();
     }
 
+    /// <summary>Pencereyi açar; kaydedildiyse listeyi yeniler.</summary>
+    protected void ShowEditForm(Func<EditForm> createForm) => Ui.TryRun(this, () =>
+    {
+        using EditForm form = createForm();
+        if (form.ShowDialog(this) == DialogResult.OK)
+            ReloadRecords();
+    });
+
     /// <summary>Hücrede değer yerine görünecek metin; null dönerse değer olduğu gibi görünür.</summary>
     protected virtual string? GetDisplayText(object? value) => null;
+
+    /// <summary>Hücrenin rengini ve yazı biçimini değiştirmek isteyen alt sınıflar için.</summary>
+    protected virtual void StyleCell(T record, object? value, AppearanceObject appearance)
+    {
+    }
+
+    /// <summary>Seçili satır veya liste değişince düğmeleri seçime göre açıp kapatmak için.</summary>
+    protected virtual void UpdateButtons()
+    {
+    }
+
+    /// <summary>Bir satıra çift tıklanınca çalışır.</summary>
+    protected virtual void OnRecordDoubleClick()
+    {
+    }
 
     private void PrepareView()
     {
@@ -125,51 +133,17 @@ public abstract class RecordListControl<T> : XtraUserControl where T : class
 
         _view.CustomColumnDisplayText += (_, e) =>
             e.DisplayText = GetDisplayText(e.Value) ?? e.DisplayText;
-        _view.RowStyle += (_, e) =>
+        _view.RowCellStyle += (_, e) =>
         {
-            if (_view.GetRow(e.RowHandle) is T record && !IsActive(record))
-                e.Appearance.ForeColor = SystemColors.GrayText;
+            if (_view.GetRow(e.RowHandle) is T record)
+                StyleCell(record, e.CellValue, e.Appearance);
         };
         _view.FocusedRowObjectChanged += (_, _) => UpdateButtons();
         _view.DoubleClick += (_, e) =>
         {
-            // Başlığa değil, bir satıra çift tıklandıysa düzenleme penceresi açılır.
+            // Başlığa yapılan çift tıklama sayılmaz.
             if (e is MouseEventArgs mouse && _view.CalcHitInfo(mouse.Location).InRow)
-                EditSelected();
+                OnRecordDoubleClick();
         };
-    }
-
-    private void UpdateButtons()
-    {
-        T? record = SelectedRecord;
-        _editButton.Enabled = record != null;
-        _toggleButton.Enabled = record != null;
-        _toggleButton.Text = record == null || IsActive(record) ? "Pasife al" : "Aktifleştir";
-    }
-
-    private void AddRecord() => OpenEditForm(null);
-
-    private void EditSelected()
-    {
-        if (SelectedRecord is { } record)
-            OpenEditForm(record);
-    }
-
-    private void OpenEditForm(T? record) => Ui.TryRun(this, () =>
-    {
-        using EditForm form = CreateEditForm(record);
-        if (form.ShowDialog(this) == DialogResult.OK)
-            ReloadRecords();
-    });
-
-    private void ToggleSelected()
-    {
-        if (SelectedRecord is not { } record)
-            return;
-
-        if (IsActive(record))
-            ConfirmAndRun($"\"{GetName(record)}\" pasife alınsın mı?", () => Deactivate(record));
-        else
-            ConfirmAndRun($"\"{GetName(record)}\" yeniden aktifleştirilsin mi?", () => Activate(record));
     }
 }

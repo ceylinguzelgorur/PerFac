@@ -1,0 +1,65 @@
+using DevExpress.Utils;
+using DevExpress.XtraEditors;
+
+namespace PerFac.Forms.Controls;
+
+/// <summary>
+/// Admin'in yönettiği listelerin ortak üst sınıfı: Ekle / Düzenle / Pasife al düğmeleri.
+/// Alt sınıf, hangi kaydın nasıl değiştirileceğini soyut metotlarla belirler.
+/// </summary>
+public abstract class ManagedListControl<T> : RecordListControl<T> where T : class
+{
+    private readonly SimpleButton _editButton;
+    private readonly SimpleButton _toggleButton;
+
+    protected ManagedListControl()
+    {
+        AddButton("Ekle", () => ShowEditForm(() => CreateEditForm(null)));
+        _editButton = AddButton("Düzenle", EditSelected);
+        _toggleButton = AddButton("Pasife al", ToggleSelected);
+    }
+
+    /// <summary>Ekle/düzenle penceresini oluşturur; yeni kayıt için record null gelir.</summary>
+    protected abstract EditForm CreateEditForm(T? record);
+
+    protected abstract string GetName(T record);
+
+    protected abstract bool IsActive(T record);
+
+    protected abstract void Activate(T record);
+
+    protected abstract void Deactivate(T record);
+
+    protected override void StyleCell(T record, object? value, AppearanceObject appearance)
+    {
+        if (!IsActive(record))
+            appearance.ForeColor = SystemColors.GrayText;
+    }
+
+    protected override void UpdateButtons()
+    {
+        T? record = SelectedRecord;
+        _editButton.Enabled = record != null;
+        _toggleButton.Enabled = record != null;
+        _toggleButton.Text = record == null || IsActive(record) ? "Pasife al" : "Aktifleştir";
+    }
+
+    protected override void OnRecordDoubleClick() => EditSelected();
+
+    private void EditSelected()
+    {
+        if (SelectedRecord is { } record)
+            ShowEditForm(() => CreateEditForm(record));
+    }
+
+    private void ToggleSelected()
+    {
+        if (SelectedRecord is not { } record)
+            return;
+
+        if (IsActive(record))
+            ConfirmAndRun($"\"{GetName(record)}\" pasife alınsın mı?", () => Deactivate(record));
+        else
+            ConfirmAndRun($"\"{GetName(record)}\" yeniden aktifleştirilsin mi?", () => Activate(record));
+    }
+}
