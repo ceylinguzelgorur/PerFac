@@ -16,17 +16,19 @@ public class MainForm : AppForm
     private readonly IUserService _userService;
     private readonly IDepartmentService _departmentService;
     private readonly ILeaveService _leaveService;
+    private readonly IDocumentService _documentService;
     private readonly User _user;
     private readonly AccordionControl _menu = new();
     private readonly PanelControl _content = new();
 
     public MainForm(IAuthService authService, IUserService userService, IDepartmentService departmentService,
-        ILeaveService leaveService, User user)
+        ILeaveService leaveService, IDocumentService documentService, User user)
     {
         _authService = authService;
         _userService = userService;
         _departmentService = departmentService;
         _leaveService = leaveService;
+        _documentService = documentService;
         _user = user;
 
         Text = Ui.AppName;
@@ -104,12 +106,14 @@ public class MainForm : AppForm
         _content.Controls.Add(control);
     }
 
-    // Kalan ekranların gerçek UserControl'leri sonraki adımlarda eklenecek.
+    // Henüz yapılmayan ekran (Profilim) boş yer tutucuyla açılır.
     private Control CreateScreen(AppScreen screen) => screen switch
     {
         AppScreen.Employees => new UsersControl(_userService, _departmentService, _user),
         AppScreen.Departments => new DepartmentsControl(_departmentService, _user),
+        AppScreen.Documents => new DocumentsControl(_documentService, _userService, _user),
         AppScreen.MyLeaves => new MyLeavesControl(_leaveService, _user),
+        AppScreen.MyDocuments => new MyDocumentsControl(_documentService, _user),
         _ => new EmptyScreenControl(GetTitle(screen))
     };
 

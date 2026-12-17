@@ -1,4 +1,5 @@
 using DevExpress.LookAndFeel;
+using DevExpress.Utils;
 using DevExpress.Utils.Svg;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
@@ -65,6 +66,25 @@ public static class Ui
         LeaveStatus.Approved => SuccessColor,
         LeaveStatus.Rejected => DangerColor,
         _ => MutedColor
+    };
+
+    /// <summary>Durum yazısını her listede aynı renkte ve kalın gösterir.</summary>
+    public static void StyleLeaveStatus(LeaveStatus status, AppearanceObject appearance)
+    {
+        appearance.ForeColor = GetLeaveStatusColor(status);
+        appearance.FontStyleDelta = FontStyle.Bold;
+    }
+
+    public static string DescribeDates(LeaveRequest request) =>
+        $"{request.StartDate:dd.MM.yyyy} - {request.EndDate:dd.MM.yyyy}";
+
+    public static string GetDocumentTypeName(DocumentType type) => type switch
+    {
+        DocumentType.Identity => "Kimlik",
+        DocumentType.Residence => "İkametgah",
+        DocumentType.Diploma => "Diploma",
+        DocumentType.MedicalReport => "Rapor",
+        _ => throw new ArgumentOutOfRangeException(nameof(type))
     };
 
     public static void SetIcon(SimpleButton button, SvgImage icon)

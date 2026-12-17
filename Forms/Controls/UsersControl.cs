@@ -7,8 +7,6 @@ namespace PerFac.Forms.Controls;
 /// <summary>Admin'in personel listesi. Ortak listeye departman filtresi ve geçici şifre ekler.</summary>
 public class UsersControl : ManagedListControl<User>
 {
-    private const int AllDepartments = 0;
-
     private readonly IUserService _userService;
     private readonly IDepartmentService _departmentService;
     private readonly User _caller;
@@ -40,7 +38,7 @@ public class UsersControl : ManagedListControl<User>
     protected override List<User> LoadRecords()
     {
         List<User> users = _userService.GetAll(_caller);
-        return _departmentFilter.EditValue is int id && id != AllDepartments
+        return _departmentFilter.EditValue is int id && id != FilterOption.All
             ? users.Where(u => u.DepartmentId == id).ToList()
             : users;
     }
@@ -63,12 +61,12 @@ public class UsersControl : ManagedListControl<User>
 
     private void FillDepartmentFilter()
     {
-        var options = new List<FilterOption> { new(AllDepartments, "Tüm departmanlar") };
+        var options = new List<FilterOption> { new(FilterOption.All, "Tüm departmanlar") };
         options.AddRange(_departmentService.GetAll(_caller).Select(d => new FilterOption(d.Id, d.Name)));
 
         Ui.SetUpLookUp(_departmentFilter, string.Empty, options,
             nameof(FilterOption.Id), nameof(FilterOption.Name));
-        _departmentFilter.EditValue = AllDepartments;
+        _departmentFilter.EditValue = FilterOption.All;
     }
 
     private void ResetSelectedPassword()
@@ -80,6 +78,4 @@ public class UsersControl : ManagedListControl<User>
                 () => _userService.ResetPassword(_caller, user.Id));
         }
     }
-
-    private sealed record FilterOption(int Id, string Name);
 }

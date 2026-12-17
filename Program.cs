@@ -47,11 +47,13 @@ internal static class Program
         IUserRepository users = new UserRepository(context);
         IDepartmentRepository departments = new DepartmentRepository(context);
         ILeaveRepository leaveRequests = new LeaveRepository(context);
+        IDocumentRepository documents = new DocumentRepository(context);
         IDocumentStorage documentStorage = new FileSystemDocumentStorage(settings.DocumentFolder);
         IAuthService authService = new AuthService(users);
         IUserService userService = new UserService(users, departments, settings.TemporaryPassword);
         IDepartmentService departmentService = new DepartmentService(departments, users);
         ILeaveService leaveService = new LeaveService(leaveRequests, users, documentStorage);
+        IDocumentService documentService = new DocumentService(documents, users, documentStorage);
 
         using var loginForm = new LoginForm(authService);
         Application.Run(loginForm);
@@ -59,7 +61,7 @@ internal static class Program
             return false;
 
         using var mainForm = new MainForm(authService, userService, departmentService, leaveService,
-            loginForm.AuthenticatedUser);
+            documentService, loginForm.AuthenticatedUser);
         Application.Run(mainForm);
         return mainForm.LogoutRequested;
     }
