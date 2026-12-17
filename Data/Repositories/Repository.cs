@@ -35,7 +35,8 @@ public class Repository<T> : IRepository<T> where T : class
             entry.State = EntityState.Modified;
     });
 
-    private void Save(Action change)
+    /// <summary>Değişikliği uygular ve kaydeder; hata olursa yarım kalan değişikliği unutur.</summary>
+    protected void Save(Action change)
     {
         try
         {

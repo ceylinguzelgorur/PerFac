@@ -42,4 +42,7 @@ public class Document
     public int? LeaveRequestId { get; private set; }
 
     public LeaveRequest? LeaveRequest { get; private set; }
+
+    /// <summary>Onaylı iznin dayanağı olan rapor silinemez (E5). LeaveRequest'in yüklenmiş olması gerekir.</summary>
+    public bool IsLinkedToApprovedLeave => LeaveRequest is { Status: LeaveStatus.Approved };
 }
