@@ -1,3 +1,5 @@
+using System.Data.Common;
+using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
 using PerFac.Exceptions;
 
@@ -6,7 +8,29 @@ namespace PerFac.Data;
 /// <summary>MySQL hatalarını kullanıcının anlayacağı mesaja çevirir (H2).</summary>
 public static class DatabaseErrors
 {
-    public static DatabaseException Translate(Exception exception)
+    /// <summary>Veritabanı işini çalıştırır; hata olursa üst katmanların tanıdığı DatabaseException'a çevirir.</summary>
+    public static TResult Run<TResult>(Func<TResult> operation)
+    {
+        try
+        {
+            return operation();
+        }
+        // EF Core bağlantı hatasını bazen InvalidOperationException içine sarar.
+        catch (Exception ex) when (ex is DbException or DbUpdateException
+                                   || ex is InvalidOperationException && ex.InnerException is DbException)
+        {
+            throw Translate(ex);
+        }
+    }
+
+    public static void Run(Action operation) =>
+        Run(() =>
+        {
+            operation();
+            return true;
+        });
+
+    private static DatabaseException Translate(Exception exception)
     {
         string message = FindMySqlError(exception) switch
         {
