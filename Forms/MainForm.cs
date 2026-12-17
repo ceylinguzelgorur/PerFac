@@ -1,14 +1,128 @@
+using DevExpress.XtraBars.Navigation;
 using DevExpress.XtraEditors;
+using PerFac.Forms.Controls;
+using PerFac.Models;
+using PerFac.Services;
 
 namespace PerFac.Forms;
 
-/// <summary>Ana pencere. Role göre menü Adım 2'de eklenecek.</summary>
+/// <summary>Ana pencere. Soldaki menü, servisin kullanıcıya izin verdiği ekranlardan oluşur.</summary>
 public class MainForm : XtraForm
 {
-    public MainForm()
+    private readonly IAuthService _authService;
+    private readonly User _user;
+    private readonly AccordionControl _menu = new();
+    private readonly PanelControl _content = new();
+
+    public MainForm(IAuthService authService, User user)
     {
-        Text = "PerFac";
+        _authService = authService;
+        _user = user;
+
+        Text = Ui.AppName;
         ClientSize = new Size(1100, 700);
+        MinimumSize = new Size(800, 500);
         StartPosition = FormStartPosition.CenterScreen;
+
+        _content.Dock = DockStyle.Fill;
+        _menu.Dock = DockStyle.Left;
+        _menu.Width = 220;
+        _menu.AllowItemSelection = true;
+        _menu.ElementClick += (_, e) => OpenScreen(e.Element);
+
+        // Dock sırası: son eklenen kenara önce yerleşir.
+        Controls.Add(_content);
+        Controls.Add(_menu);
+        Controls.Add(CreateHeader());
+    }
+
+    /// <summary>Çıkış yap'a basıldıysa true; pencere kapatıldıysa false (G4).</summary>
+    public bool LogoutRequested { get; private set; }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        Ui.TryRun(this, BuildMenu);
+    }
+
+    private void BuildMenu()
+    {
+        foreach (AppScreen screen in _authService.GetAllowedScreens(_user))
+        {
+            _menu.Elements.Add(new AccordionControlElement(ElementStyle.Item)
+            {
+                Text = GetTitle(screen),
+                Tag = screen
+            });
+        }
+
+        _menu.SelectedElement = _menu.Elements[0];
+        OpenScreen(_menu.Elements[0]);
+    }
+
+    private void OpenScreen(AccordionControlElement element)
+    {
+        if (element.Tag is not AppScreen screen)
+            return;
+
+        Ui.TryRun(this, () =>
+        {
+            _authService.EnsureCanOpen(_user, screen);
+            ShowControl(CreateScreen(screen));
+        });
+    }
+
+    private void ShowControl(Control control)
+    {
+        foreach (Control old in _content.Controls.Cast<Control>().ToList())
+            old.Dispose(); // Dispose, kontrolü panelden de çıkarır.
+
+        control.Dock = DockStyle.Fill;
+        _content.Controls.Add(control);
+    }
+
+    // Sonraki adımlarda her ekranın gerçek UserControl'ü burada oluşturulacak.
+    private static Control CreateScreen(AppScreen screen) => new EmptyScreenControl(GetTitle(screen));
+
+    private static string GetTitle(AppScreen screen) => screen switch
+    {
+        AppScreen.Employees => "Personel",
+        AppScreen.Departments => "Departmanlar",
+        AppScreen.LeaveApprovals => "İzin onayları",
+        AppScreen.Documents => "Evraklar",
+        AppScreen.MyProfile => "Profilim",
+        AppScreen.MyLeaves => "İzinlerim",
+        AppScreen.MyDocuments => "Evraklarım",
+        _ => throw new ArgumentOutOfRangeException(nameof(screen))
+    };
+
+    private PanelControl CreateHeader()
+    {
+        var userLabel = new LabelControl
+        {
+            Dock = DockStyle.Fill,
+            AutoSizeMode = LabelAutoSizeMode.None,
+            Text = $"{_user.FullName} ({(_user.Role == UserRole.Admin ? "Admin" : "Personel")})"
+        };
+
+        var changePasswordButton = new SimpleButton { Text = "Şifre değiştir", Dock = DockStyle.Right, Width = 130 };
+        changePasswordButton.Click += (_, _) =>
+        {
+            using var form = new ChangePasswordForm(_authService, _user);
+            form.ShowDialog(this);
+        };
+
+        var logoutButton = new SimpleButton { Text = "Çıkış yap", Dock = DockStyle.Right, Width = 110 };
+        logoutButton.Click += (_, _) =>
+        {
+            LogoutRequested = true;
+            Close();
+        };
+
+        var header = new PanelControl { Dock = DockStyle.Top, Height = 56, Padding = new Padding(16, 10, 10, 10) };
+        header.Controls.Add(userLabel);
+        header.Controls.Add(changePasswordButton);
+        header.Controls.Add(logoutButton);
+        return header;
     }
 }
