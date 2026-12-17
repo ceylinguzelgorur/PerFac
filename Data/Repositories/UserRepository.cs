@@ -26,4 +26,6 @@ public class UserRepository : Repository<User>, IUserRepository
 
     public bool HasActiveUsers(int departmentId) => DatabaseErrors.Run(() =>
         Context.Users.Any(u => u.DepartmentId == departmentId && u.IsActive));
+
+    public int CountActive() => DatabaseErrors.Run(() => Context.Users.Count(u => u.IsActive));
 }

@@ -14,4 +14,6 @@ public class DepartmentRepository : Repository<Department>, IDepartmentRepositor
 
     public bool IsNameTaken(string name, int? exceptDepartmentId) => DatabaseErrors.Run(() =>
         Context.Departments.Any(d => d.Name == name && d.Id != exceptDepartmentId));
+
+    public int CountActive() => DatabaseErrors.Run(() => Context.Departments.Count(d => d.IsActive));
 }

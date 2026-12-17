@@ -21,6 +21,12 @@ public class DepartmentService : IDepartmentService
         return _departments.GetAllSorted();
     }
 
+    public int CountActive(User caller)
+    {
+        AdminGuard.EnsureAdmin(_users, caller);
+        return _departments.CountActive();
+    }
+
     public void Create(User caller, string name)
     {
         AdminGuard.EnsureAdmin(_users, caller);

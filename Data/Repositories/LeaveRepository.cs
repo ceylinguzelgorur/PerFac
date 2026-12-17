@@ -15,4 +15,7 @@ public class LeaveRepository : Repository<LeaveRequest>, ILeaveRepository
             .Where(l => l.EmployeeId == employeeId)
             .OrderByDescending(l => l.StartDate).ThenByDescending(l => l.Id)
             .ToList());
+
+    public int CountPending() => DatabaseErrors.Run(() =>
+        Context.LeaveRequests.Count(l => l.Status == LeaveStatus.Pending));
 }

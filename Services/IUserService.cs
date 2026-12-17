@@ -11,6 +11,9 @@ public interface IUserService
     /// <summary>Aktif ve pasif bütün kullanıcılar, departmanlarıyla birlikte.</summary>
     List<User> GetAll(User caller);
 
+    /// <summary>Aktif kullanıcı sayısı; Personel listesindeki gibi Admin hesapları da dahildir.</summary>
+    int CountActive(User caller);
+
     /// <summary>Kullanıcıyı geçici şifreyle ekler; ilk girişte şifre değiştirmek zorunludur.</summary>
     void Create(User caller, UserRole role, UserData data);
 

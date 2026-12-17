@@ -15,4 +15,6 @@ public interface IUserRepository : IRepository<User>
     bool IsEmailTaken(string email, int? exceptUserId);
 
     bool HasActiveUsers(int departmentId);
+
+    int CountActive();
 }

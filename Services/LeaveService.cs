@@ -51,6 +51,12 @@ public class LeaveService : ILeaveService
         _leaveRequests.Update(request);
     }
 
+    public int CountPending(User caller)
+    {
+        AdminGuard.EnsureAdmin(_users, caller);
+        return _leaveRequests.CountPending();
+    }
+
     /// <summary>Çağıranı yeniden okur; aktif bir personel değilse (Admin dahil) işlemi durdurur.</summary>
     private Employee FindEmployee(User caller) =>
         _users.GetById(caller.Id) is Employee { IsActive: true, MustChangePassword: false } employee

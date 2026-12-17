@@ -10,6 +10,8 @@ public interface IDepartmentService
 {
     List<Department> GetAll(User caller);
 
+    int CountActive(User caller);
+
     void Create(User caller, string name);
 
     void Update(User caller, int departmentId, string name);

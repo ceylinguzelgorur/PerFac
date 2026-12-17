@@ -10,6 +10,8 @@ namespace PerFac.Forms;
 /// <summary>Ana pencere. Soldaki menü, servisin kullanıcıya izin verdiği ekranlardan oluşur.</summary>
 public class MainForm : AppForm
 {
+    private static readonly Size MenuIconSize = new(20, 20);
+
     private readonly IAuthService _authService;
     private readonly IUserService _userService;
     private readonly IDepartmentService _departmentService;
@@ -57,13 +59,19 @@ public class MainForm : AppForm
 
     private void BuildMenu()
     {
+        _menu.Elements.Add(new AccordionControlElement(ElementStyle.Item)
+        {
+            Text = "Ana sayfa",
+            ImageOptions = { SvgImage = AppIcons.Home, SvgImageSize = MenuIconSize }
+        });
+
         foreach (AppScreen screen in _authService.GetAllowedScreens(_user))
         {
             _menu.Elements.Add(new AccordionControlElement(ElementStyle.Item)
             {
                 Text = GetTitle(screen),
                 Tag = screen,
-                ImageOptions = { SvgImage = GetIcon(screen), SvgImageSize = new Size(20, 20) }
+                ImageOptions = { SvgImage = GetIcon(screen), SvgImageSize = MenuIconSize }
             });
         }
 
@@ -73,8 +81,12 @@ public class MainForm : AppForm
 
     private void OpenScreen(AccordionControlElement element)
     {
+        // Karşılama paneli herkese açıktır, bu yüzden AppScreen listesinde yer almaz.
         if (element.Tag is not AppScreen screen)
+        {
+            ShowControl(new WelcomeControl(_userService, _departmentService, _leaveService, _user));
             return;
+        }
 
         Ui.TryRun(this, () =>
         {

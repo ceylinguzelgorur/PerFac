@@ -3,8 +3,8 @@ using PerFac.Models;
 namespace PerFac.Services;
 
 /// <summary>
-/// Personelin izin işlemleri sözleşmesi. Her metot çağıranı (caller) alır ve yalnızca onun kendi
-/// taleplerinde çalışır (İZ10); çağıran personel değilse BusinessRuleException fırlatır.
+/// İzin işlemleri sözleşmesi. CountPending dışındaki metotlar yalnızca çağıran personelin (caller)
+/// kendi taleplerinde çalışır (İZ10); çağıran personel değilse BusinessRuleException fırlatır.
 /// </summary>
 public interface ILeaveService
 {
@@ -18,4 +18,7 @@ public interface ILeaveService
 
     /// <summary>Bekleyen talebi iptal eder (İZ8).</summary>
     void Cancel(User caller, int requestId);
+
+    /// <summary>Bekleyen bütün taleplerin sayısı; yalnızca Admin görebilir.</summary>
+    int CountPending(User caller);
 }

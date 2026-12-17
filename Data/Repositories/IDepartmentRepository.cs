@@ -10,4 +10,6 @@ public interface IDepartmentRepository : IRepository<Department>
 
     /// <param name="exceptDepartmentId">Düzenlenen departmanın kendisi; yeni kayıtta null.</param>
     bool IsNameTaken(string name, int? exceptDepartmentId);
+
+    int CountActive();
 }

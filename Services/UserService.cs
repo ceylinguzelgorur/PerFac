@@ -24,6 +24,12 @@ public class UserService : IUserService
         return _users.GetAllWithDepartment();
     }
 
+    public int CountActive(User caller)
+    {
+        AdminGuard.EnsureAdmin(_users, caller);
+        return _users.CountActive();
+    }
+
     public void Create(User caller, UserRole role, UserData data)
     {
         AdminGuard.EnsureAdmin(_users, caller);
