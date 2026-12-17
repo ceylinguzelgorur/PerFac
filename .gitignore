@@ -430,3 +430,6 @@ appsettings.json
 appsettings.*.json
 !appsettings.example.json
 /uploads/
+
+# Yerel ekran görüntüleri
+ekranlar/
