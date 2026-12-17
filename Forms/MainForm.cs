@@ -12,16 +12,18 @@ public class MainForm : AppForm
     private readonly IAuthService _authService;
     private readonly IUserService _userService;
     private readonly IDepartmentService _departmentService;
+    private readonly ILeaveService _leaveService;
     private readonly User _user;
     private readonly AccordionControl _menu = new();
     private readonly PanelControl _content = new();
 
     public MainForm(IAuthService authService, IUserService userService, IDepartmentService departmentService,
-        User user)
+        ILeaveService leaveService, User user)
     {
         _authService = authService;
         _userService = userService;
         _departmentService = departmentService;
+        _leaveService = leaveService;
         _user = user;
 
         Text = Ui.AppName;
@@ -93,6 +95,7 @@ public class MainForm : AppForm
     {
         AppScreen.Employees => new UsersControl(_userService, _departmentService, _user),
         AppScreen.Departments => new DepartmentsControl(_departmentService, _user),
+        AppScreen.MyLeaves => new MyLeavesControl(_leaveService, _user),
         _ => new EmptyScreenControl(GetTitle(screen))
     };
 

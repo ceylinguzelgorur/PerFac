@@ -43,16 +43,18 @@ internal static class Program
         using var context = new PerFacDbContext(settings.DbOptions);
         IUserRepository users = new UserRepository(context);
         IDepartmentRepository departments = new DepartmentRepository(context);
+        ILeaveRepository leaveRequests = new LeaveRepository(context);
         IAuthService authService = new AuthService(users);
         IUserService userService = new UserService(users, departments, settings.TemporaryPassword);
         IDepartmentService departmentService = new DepartmentService(departments, users);
+        ILeaveService leaveService = new LeaveService(leaveRequests, users);
 
         using var loginForm = new LoginForm(authService);
         Application.Run(loginForm);
         if (loginForm.AuthenticatedUser == null)
             return false;
 
-        using var mainForm = new MainForm(authService, userService, departmentService,
+        using var mainForm = new MainForm(authService, userService, departmentService, leaveService,
             loginForm.AuthenticatedUser);
         Application.Run(mainForm);
         return mainForm.LogoutRequested;

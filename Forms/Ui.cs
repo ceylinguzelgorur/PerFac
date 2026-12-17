@@ -38,6 +38,26 @@ public static class Ui
 
     public static string GetRoleName(UserRole role) => role == UserRole.Admin ? "Admin" : "Personel";
 
+    public static string GetLeaveKindName(LeaveKind kind) =>
+        kind == LeaveKind.Annual ? "Yıllık izin" : "Hastalık izni";
+
+    public static string GetLeaveStatusName(LeaveStatus status) => status switch
+    {
+        LeaveStatus.Pending => "Bekliyor",
+        LeaveStatus.Approved => "Onaylandı",
+        LeaveStatus.Rejected => "Reddedildi",
+        LeaveStatus.Cancelled => "İptal edildi",
+        _ => throw new ArgumentOutOfRangeException(nameof(status))
+    };
+
+    public static Color GetLeaveStatusColor(LeaveStatus status) => status switch
+    {
+        LeaveStatus.Pending => Color.FromArgb(180, 95, 6),
+        LeaveStatus.Approved => Color.FromArgb(21, 128, 61),
+        LeaveStatus.Rejected => Color.FromArgb(185, 28, 28),
+        _ => Color.DimGray
+    };
+
     /// <summary>Listeden seçim kutusunu hazırlar: ekranda ad görünür, EditValue olarak Id döner.</summary>
     public static void SetUpLookUp(LookUpEdit editor, string nullText, object items, string valueMember,
         string displayMember)

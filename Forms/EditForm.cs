@@ -31,16 +31,18 @@ public abstract class EditForm : AppForm
 
     protected void AddField(string caption, Control editor) => _layout.AddItem(caption, editor);
 
-    protected void AddInfo(string text)
+    /// <summary>Bilgi yazısı ekler; sonradan değişecekse dönen etiket kullanılır.</summary>
+    protected LabelControl AddInfo(string text)
     {
         var label = new LabelControl { AutoSizeMode = LabelAutoSizeMode.Vertical, Text = text };
         _layout.AddItem(string.Empty, label).TextVisible = false;
+        return label;
     }
 
     /// <summary>Alanlar eklendikten sonra, alt sınıfın yapıcı metodunun sonunda çağrılır.</summary>
-    protected void AddButtons()
+    protected void AddButtons(string saveText = "Kaydet")
     {
-        var saveButton = new SimpleButton { Text = "Kaydet" };
+        var saveButton = new SimpleButton { Text = saveText };
         saveButton.Click += (_, _) => Save();
         var cancelButton = new SimpleButton { Text = "Vazgeç", DialogResult = DialogResult.Cancel };
         AcceptButton = saveButton;
