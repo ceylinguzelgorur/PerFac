@@ -24,11 +24,11 @@ internal static class Program
         ApplicationConfiguration.Initialize();
         Ui.Initialize();
 
-        DbContextOptions<PerFacDbContext>? options = PrepareDatabaseWithRetry();
-        if (options == null)
+        StartupSettings? settings = PrepareDatabaseWithRetry();
+        if (settings == null)
             return;
 
-        while (RunSession(options))
+        while (RunSession(settings))
         {
             // Çıkış yapıldı: yeni oturum giriş formuyla baştan başlar (G4).
         }
@@ -38,24 +38,28 @@ internal static class Program
     /// Bir oturumu baştan sona yürütür. Nesneler burada elle bağlanır:
     /// DbContext → Repository → Service → Form. Çıkış yapıldıysa true döner.
     /// </summary>
-    private static bool RunSession(DbContextOptions<PerFacDbContext> options)
+    private static bool RunSession(StartupSettings settings)
     {
-        using var context = new PerFacDbContext(options);
-        IRepository<User> users = new Repository<User>(context);
+        using var context = new PerFacDbContext(settings.DbOptions);
+        IUserRepository users = new UserRepository(context);
+        IDepartmentRepository departments = new DepartmentRepository(context);
         IAuthService authService = new AuthService(users);
+        IUserService userService = new UserService(users, departments, settings.TemporaryPassword);
+        IDepartmentService departmentService = new DepartmentService(departments, users);
 
         using var loginForm = new LoginForm(authService);
         Application.Run(loginForm);
         if (loginForm.AuthenticatedUser == null)
             return false;
 
-        using var mainForm = new MainForm(authService, loginForm.AuthenticatedUser);
+        using var mainForm = new MainForm(authService, userService, departmentService,
+            loginForm.AuthenticatedUser);
         Application.Run(mainForm);
         return mainForm.LogoutRequested;
     }
 
     /// <summary>MySQL kapalıysa program çökmez; kullanıcı düzeltip tekrar deneyebilir (H2).</summary>
-    private static DbContextOptions<PerFacDbContext>? PrepareDatabaseWithRetry()
+    private static StartupSettings? PrepareDatabaseWithRetry()
     {
         while (true)
         {
@@ -75,18 +79,19 @@ internal static class Program
     }
 
     /// <summary>Ayarları okur, eksik migration'ları uygular ve veritabanı boşsa başlangıç verisini ekler.</summary>
-    private static DbContextOptions<PerFacDbContext> PrepareDatabase()
+    private static StartupSettings PrepareDatabase()
     {
         IConfiguration configuration = LoadConfiguration();
-        DbContextOptions<PerFacDbContext> options = AppConfiguration.CreateDbOptions(configuration);
+        var settings = new StartupSettings(
+            AppConfiguration.CreateDbOptions(configuration), configuration["Seed:TemporaryPassword"]);
 
-        using var context = new PerFacDbContext(options);
+        using var context = new PerFacDbContext(settings.DbOptions);
         DatabaseErrors.Run(() =>
         {
             context.Database.Migrate();
-            new DbSeeder(context, configuration["Seed:TemporaryPassword"]).Seed();
+            new DbSeeder(context, settings.TemporaryPassword).Seed();
         });
-        return options;
+        return settings;
     }
 
     private static IConfiguration LoadConfiguration()
@@ -104,4 +109,6 @@ internal static class Program
 
     private static DialogResult ShowError(string message, MessageBoxButtons buttons) =>
         XtraMessageBox.Show(message, Ui.AppName, buttons, MessageBoxIcon.Error);
+
+    private sealed record StartupSettings(DbContextOptions<PerFacDbContext> DbOptions, string? TemporaryPassword);
 }

@@ -10,13 +10,18 @@ namespace PerFac.Forms;
 public class MainForm : AppForm
 {
     private readonly IAuthService _authService;
+    private readonly IUserService _userService;
+    private readonly IDepartmentService _departmentService;
     private readonly User _user;
     private readonly AccordionControl _menu = new();
     private readonly PanelControl _content = new();
 
-    public MainForm(IAuthService authService, User user)
+    public MainForm(IAuthService authService, IUserService userService, IDepartmentService departmentService,
+        User user)
     {
         _authService = authService;
+        _userService = userService;
+        _departmentService = departmentService;
         _user = user;
 
         Text = Ui.AppName;
@@ -83,8 +88,13 @@ public class MainForm : AppForm
         _content.Controls.Add(control);
     }
 
-    // Sonraki adımlarda her ekranın gerçek UserControl'ü burada oluşturulacak.
-    private static Control CreateScreen(AppScreen screen) => new EmptyScreenControl(GetTitle(screen));
+    // Kalan ekranların gerçek UserControl'leri sonraki adımlarda eklenecek.
+    private Control CreateScreen(AppScreen screen) => screen switch
+    {
+        AppScreen.Employees => new UsersControl(_userService, _departmentService, _user),
+        AppScreen.Departments => new DepartmentsControl(_departmentService, _user),
+        _ => new EmptyScreenControl(GetTitle(screen))
+    };
 
     private static string GetTitle(AppScreen screen) => screen switch
     {
@@ -104,7 +114,7 @@ public class MainForm : AppForm
         {
             Dock = DockStyle.Fill,
             AutoSizeMode = LabelAutoSizeMode.None,
-            Text = $"{_user.FullName} ({(_user.Role == UserRole.Admin ? "Admin" : "Personel")})"
+            Text = $"{_user.FullName} ({Ui.GetRoleName(_user.Role)})"
         };
 
         var changePasswordButton = new SimpleButton { Text = "Şifre değiştir", Dock = DockStyle.Right, Width = 130 };
