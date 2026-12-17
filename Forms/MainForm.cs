@@ -7,7 +7,7 @@ using PerFac.Services;
 namespace PerFac.Forms;
 
 /// <summary>Ana pencere. Soldaki menü, servisin kullanıcıya izin verdiği ekranlardan oluşur.</summary>
-public class MainForm : XtraForm
+public class MainForm : AppForm
 {
     private readonly IAuthService _authService;
     private readonly User _user;
@@ -34,6 +34,8 @@ public class MainForm : XtraForm
         Controls.Add(_content);
         Controls.Add(_menu);
         Controls.Add(CreateHeader());
+
+        ScaleToScreen();
     }
 
     /// <summary>Çıkış yap'a basıldıysa true; pencere kapatıldıysa false (G4).</summary>

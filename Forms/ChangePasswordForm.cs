@@ -7,7 +7,7 @@ using PerFac.Services;
 namespace PerFac.Forms;
 
 /// <summary>Şifre değiştirme formu. Başarılı olursa DialogResult.OK döner.</summary>
-public class ChangePasswordForm : XtraForm
+public class ChangePasswordForm : AppForm
 {
     private readonly IAuthService _authService;
     private readonly User _user;
@@ -57,6 +57,8 @@ public class ChangePasswordForm : XtraForm
         FormRules.Require(_validator, _currentPassword, "Mevcut şifreyi girin.");
         FormRules.Require(_validator, _newPassword, "Yeni şifreyi girin.");
         FormRules.MustMatch(_validator, _repeatPassword, _newPassword, "Yeni şifreler birbiriyle aynı değil.");
+
+        ScaleToScreen();
     }
 
     protected override void Dispose(bool disposing)

@@ -6,7 +6,7 @@ using PerFac.Services;
 
 namespace PerFac.Forms;
 
-public class LoginForm : XtraForm
+public class LoginForm : AppForm
 {
     private readonly IAuthService _authService;
     private readonly TextEdit _username = new();
@@ -38,6 +38,8 @@ public class LoginForm : XtraForm
 
         FormRules.Require(_validator, _username, "Kullanıcı adını girin.");
         FormRules.Require(_validator, _password, "Şifreyi girin.");
+
+        ScaleToScreen();
     }
 
     /// <summary>Giriş başarılıysa dolar; pencere kapatılırsa null kalır.</summary>
