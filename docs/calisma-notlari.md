@@ -80,3 +80,77 @@ Arayüz yalnızca ne yapılacağını söyler: `IUserService` gibi. Soyut sını
 
 **5. Aynı kullanıcı adı iki kez eklenirse ne olur?**
 Servis önce veritabanına sorar ve anlaşılır bir mesaj verir. İki bilgisayar aynı anda kaydederse son güvence veritabanındaki benzersiz indekstir; ikinci kayıt reddedilir. Yani kural iki yerde korunur.
+
+## Adım 4: izin talebi ve görünüm cilası
+
+Personel kendi izin taleplerini listeliyor, yeni talep açıyor ve bekleyen talebini iptal ediyor. Kalan yıllık izin her seferinde hesaplanıyor. Programın rengi, simgeleri ve açılış ekranı da yenilendi.
+
+### Sınıflar ve OOP kavramları
+
+| Sınıf | Görevi | OOP kavramı |
+| --- | --- | --- |
+| `LeaveRequest` | Bütün izin türlerinin ortak alanları ve durum geçişleri | Soyut sınıf ve kapsülleme (`Status` için `private set`) |
+| `AnnualLeave`, `SickLeave` | `RequiresDocument`, `DeductsFromQuota` ve `AllowsPastDates` sorularına kendi cevabını verir | Kalıtım ve çok biçimlilik (`override`) |
+| `ILeaveRepository`, `LeaveRepository` | Bir personelin taleplerini okur, bekleyenleri sayar | Arayüz kalıtımı; `Repository<LeaveRequest>`'ten kalıtım (generic) |
+| `ILeaveService`, `LeaveService` | İzin kuralları ve yetki | Arayüz, constructor injection |
+| `LeaveBalance` | Bir yılın toplam, kullanılan ve kalan günü | Değişmez veri taşıyan `record` |
+| `RecordListControl<T>` | Arama, tablo, düğme çubuğu; bütün listelerin ortak kısmı | Soyut sınıf ve generic |
+| `ManagedListControl<T>` | Ekle / Düzenle / Pasife al düğmeleri; yalnızca Admin listeleri | Ara soyut sınıf (çok seviyeli kalıtım) |
+| `MyLeavesControl` | "İzinlerim" ekranı | Kalıtım (`RecordListControl<LeaveRequest>`) |
+| `LeaveRequestForm` | Yeni talep penceresi | Kalıtım (`EditForm`), `SaveRecord` için `override` |
+| `WelcomeControl` | Karşılama paneli ve Admin'in sayı kartları | Servisleri arayüz üzerinden kullanır |
+| `Ui`, `AppIcons` | Renkler ve simgeler tek yerde | Statik yardımcı sınıflar |
+
+`RecordListControl<T>` bu adımda ikiye ayrıldı. İzin talebi düzenlenmez ve pasife alınmaz; bu yüzden o düğmeler `ManagedListControl<T>` sınıfına taşındı.
+
+### Önemli metotlar adım adım
+
+**`LeaveService.Create` (yeni talep)**
+
+1. `FindEmployee` çağıranı veritabanından yeniden okur. Aktif bir `Employee` değilse (Admin dahil) işlem durur.
+2. `CreateRequest` seçilen türe göre `AnnualLeave` veya `SickLeave` yaratır. Bitiş başlangıçtan önceyse sınıfın kendisi hata fırlatır (İZ1). Gün sayısı pazarlar hariç burada hesaplanır (İZ4).
+3. `EnsureValidDates` geçmiş tarihi (İZ2), yıl sonunu aşan izni (İZ3) ve yalnızca pazardan oluşan izni reddeder.
+4. `EnsureNoOverlap` bekleyen ve onaylı taleplerle ortak gün olup olmadığına bakar (İZ5).
+5. `EnsureEnoughQuota` kalan hakkı kontrol eder (İZ6). Tür haktan düşmüyorsa bu kural geçilir.
+6. `EnsureDocument` rapor isteyen türde rapor yoksa hata verir (İZ7).
+7. Bütün kurallar geçildiyse kayıt `_leaveRequests.Add` ile yazılır.
+
+**`LeaveService.Cancel` (iptal)**
+
+1. Çağıran ve talep bulunur. Talep başkasınınsa "bulunamadı" denir (İZ10).
+2. `request.Cancel()` çağrılır. Talep bekleyen değilse `LeaveRequest` kendisi hata fırlatır (İZ8).
+3. Değişiklik kaydedilir. İptal edilen günler hesaba girmediği için kalan hak kendiliğinden geri gelir.
+
+**`LeaveService.CalculateBalance` (kalan hak)**
+
+O yılın talepleri içinden bekleyen veya onaylı olanlar (`IsOpen`) ve haktan düşenler (`DeductsFromQuota`) seçilir, günleri toplanır, 14'ten çıkarılır. Kalan hak veritabanında tutulmaz; tutulsaydı iptal veya redde onu da düzeltmeyi unutabilirdik.
+
+**`LeaveRequest.OverlapsWith` (çakışma)**
+
+İki aralık, her biri diğeri bitmeden başlıyorsa çakışır: `StartDate <= other.EndDate && other.StartDate <= EndDate`. Uç günler de dahildir; ayın 10'unda biten izinle 10'unda başlayan izin çakışır.
+
+### Bilmen gereken kararlar
+
+- **Hastalık izni bu adımda kaydedilemez.** İZ7 rapor evrakını zorunlu tutuyor, evrak yükleme ise Adım 5'te. Formda seçilebiliyor ama servis açıklayıcı bir mesajla reddediyor.
+- Cumartesi izin gününden sayılır, yalnızca pazar sayılmaz (İZ4).
+- `AllowsPastDates` mimari belgede yoktu. İZ2 türe göre değiştiği için aynı çok biçimli yöntemle eklendi; veritabanında sütunu yoktur.
+- Yalnızca pazardan oluşan talep (0 gün) kabul edilmez; bu kontrol de eklendi.
+- "Aktif personel" kartı Admin hesaplarını da sayar; Personel listesiyle aynı sayıyı gösterir.
+- Simgeler `DevExpress.Images` paketinden gelir.
+
+### Sunumda sorulabilecek sorular
+
+**1. Çok biçimlilik izin tarafında nerede?**
+`LeaveService` elindekinin yıllık mı hastalık izni mi olduğuna bakmaz, `request.DeductsFromQuota` diye sorar. Yıllık izin `true`, hastalık izni `false` döner. Yeni bir izin türü eklersek kural metotları değişmez; yeni alt sınıfı yazar, türler listesine ve nesneyi yaratan `switch`'e ekleriz.
+
+**2. Onaylı bir talebin durumu neden dışarıdan değiştirilemiyor?**
+`Status` özelliğinin set'i `private`. Yalnızca `Approve`, `Reject` ve `Cancel` değiştirebilir; üçü de önce talebin bekleyen olduğunu kontrol eder. Buna kapsülleme denir: nesne kendi kuralını kendisi korur.
+
+**3. Kalan izin neden veritabanında tutulmuyor?**
+Zaten taleplerden hesaplanabiliyor. Ayrıca tutsaydık iki bilgi birbirini tutmayabilirdi, örneğin iptal edilen izin geri eklenmeyebilirdi.
+
+**4. Bir personel başkasının talebini iptal edebilir mi?**
+Hayır. Ekranda zaten yalnızca kendi talepleri görünür. Ekran atlansa bile servis talebin sahibini kontrol eder ve "bulunamadı" der.
+
+**5. Neden `RecordListControl` ile `ManagedListControl` ayrı?**
+Her liste arama ve tablo ister, ama her liste "Pasife al" istemez. Ayırmasaydık izin ekranı kullanmadığı metotları boş yazmak zorunda kalırdı.
