@@ -2,6 +2,7 @@ using DevExpress.Utils;
 using DevExpress.Utils.Svg;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
+using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
 
@@ -52,7 +53,8 @@ public abstract class RecordListControl<T> : XtraUserControl where T : class
         ReloadRecords();
     }
 
-    protected void AddColumn(string fieldName, string caption) => _view.Columns.AddVisible(fieldName, caption);
+    protected GridColumn AddColumn(string fieldName, string caption) =>
+        _view.Columns.AddVisible(fieldName, caption);
 
     protected SimpleButton AddButton(string text, SvgImage icon, Action onClick, int width = 105)
     {

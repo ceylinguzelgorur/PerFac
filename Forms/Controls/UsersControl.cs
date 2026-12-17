@@ -24,7 +24,7 @@ public class UsersControl : ManagedListControl<User>
         AddColumn(nameof(User.Username), "Kullanıcı adı");
         AddColumn($"{nameof(User.Department)}.{nameof(Department.Name)}", "Departman");
         AddColumn(nameof(User.Role), "Rol");
-        AddColumn(nameof(User.IsActive), "Aktif mi");
+        AddActiveColumn(nameof(User.IsActive));
 
         AddButton("Geçici şifre ver", AppIcons.Key, ResetSelectedPassword, width: 140);
         AddToToolbar(_departmentFilter);
@@ -59,7 +59,7 @@ public class UsersControl : ManagedListControl<User>
     protected override void Deactivate(User record) => _userService.Deactivate(_caller, record.Id);
 
     protected override string? GetDisplayText(object? value) =>
-        value is UserRole role ? Ui.GetRoleName(role) : null;
+        value is UserRole role ? Ui.GetRoleName(role) : base.GetDisplayText(value);
 
     private void FillDepartmentFilter()
     {

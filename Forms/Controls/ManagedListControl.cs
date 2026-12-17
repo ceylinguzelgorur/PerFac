@@ -1,5 +1,6 @@
 using DevExpress.Utils;
 using DevExpress.XtraEditors;
+using DevExpress.XtraEditors.Repository;
 
 namespace PerFac.Forms.Controls;
 
@@ -30,10 +31,26 @@ public abstract class ManagedListControl<T> : RecordListControl<T> where T : cla
 
     protected abstract void Deactivate(T record);
 
+    /// <summary>Onay kutusu yerine renkli "Aktif / Pasif" yazısı gösteren sütun.</summary>
+    protected void AddActiveColumn(string fieldName) =>
+        AddColumn(fieldName, "Aktif mi").ColumnEdit = new RepositoryItemTextEdit();
+
+    protected override string? GetDisplayText(object? value) =>
+        value is bool isActive ? (isActive ? "Aktif" : "Pasif") : null;
+
     protected override void StyleCell(T record, object? value, AppearanceObject appearance)
     {
         if (!IsActive(record))
-            appearance.ForeColor = SystemColors.GrayText;
+        {
+            appearance.ForeColor = Ui.MutedColor;
+            appearance.FontStyleDelta = FontStyle.Italic;
+        }
+
+        if (value is bool isActive)
+        {
+            appearance.ForeColor = isActive ? Ui.SuccessColor : Ui.DangerColor;
+            appearance.FontStyleDelta |= FontStyle.Bold;
+        }
     }
 
     protected override void UpdateButtons()

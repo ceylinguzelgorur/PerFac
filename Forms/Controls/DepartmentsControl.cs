@@ -15,7 +15,7 @@ public class DepartmentsControl : ManagedListControl<Department>
         _caller = caller;
 
         AddColumn(nameof(Department.Name), "Departman adı");
-        AddColumn(nameof(Department.IsActive), "Aktif mi");
+        AddActiveColumn(nameof(Department.IsActive));
     }
 
     protected override List<Department> LoadRecords() => _departmentService.GetAll(_caller);
