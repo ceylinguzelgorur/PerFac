@@ -7,6 +7,8 @@ namespace PerFac.Models;
 /// </summary>
 public abstract class LeaveRequest
 {
+    public const int MaxReasonLength = 500;
+
     private DateTime _startDate;
     private DateTime _endDate;
 
@@ -71,10 +73,20 @@ public abstract class LeaveRequest
     /// <summary>Bu talebe bağlı rapor evrakı (en fazla bir tane).</summary>
     public Document? Document { get; private set; }
 
-    // Çok biçimlilik: her izin türü bu iki soruya kendi cevabını verir.
+    // Çok biçimlilik: her izin türü bu sorulara kendi cevabını verir.
     public abstract bool RequiresDocument { get; }
 
     public abstract bool DeductsFromQuota { get; }
+
+    /// <summary>Geçmiş bir tarih için istenebilir mi? (İZ2)</summary>
+    public abstract bool AllowsPastDates { get; }
+
+    /// <summary>Bekleyen veya onaylı talep: günleri doludur (İZ5) ve haktan sayılır (İZ6).</summary>
+    public bool IsOpen => Status is LeaveStatus.Pending or LeaveStatus.Approved;
+
+    /// <summary>İki talebin en az bir ortak günü var mı?</summary>
+    public bool OverlapsWith(LeaveRequest other) =>
+        StartDate <= other.EndDate && other.StartDate <= EndDate;
 
     public void Approve(Admin admin)
     {

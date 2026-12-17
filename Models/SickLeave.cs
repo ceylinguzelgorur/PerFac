@@ -15,4 +15,6 @@ public class SickLeave : LeaveRequest
     public override bool RequiresDocument => true;
 
     public override bool DeductsFromQuota => false;
+
+    public override bool AllowsPastDates => true;
 }

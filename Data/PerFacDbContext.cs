@@ -55,7 +55,7 @@ public class PerFacDbContext : DbContext
             entity.Property(l => l.Status).HasConversion<string>().HasMaxLength(20);
             entity.Property(l => l.StartDate).HasColumnType("date");
             entity.Property(l => l.EndDate).HasColumnType("date");
-            entity.Property(l => l.Reason).HasMaxLength(500);
+            entity.Property(l => l.Reason).HasMaxLength(LeaveRequest.MaxReasonLength);
             entity.Property(l => l.AdminComment).HasMaxLength(500);
 
             entity.HasOne(l => l.Employee).WithMany(e => e.LeaveRequests)

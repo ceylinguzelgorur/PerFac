@@ -15,4 +15,6 @@ public class AnnualLeave : LeaveRequest
     public override bool RequiresDocument => false;
 
     public override bool DeductsFromQuota => true;
+
+    public override bool AllowsPastDates => false;
 }
