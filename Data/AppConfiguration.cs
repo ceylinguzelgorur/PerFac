@@ -24,4 +24,19 @@ public static class AppConfiguration
             .UseMySql(connectionString, ServerVersion)
             .Options;
     }
+
+    /// <summary>Evrak dosyalarının klasörü. Storage:Path boşsa kullanıcının AppData klasörü kullanılır.</summary>
+    public static string GetDocumentFolder(IConfiguration configuration)
+    {
+        string? folder = configuration["Storage:Path"];
+        if (string.IsNullOrWhiteSpace(folder))
+            return Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PerFac", "Evraklar");
+
+        // Göreli yol, programın nereden açıldığına göre değişirdi ve dosyalar kaybolmuş görünürdü.
+        return Path.IsPathFullyQualified(folder)
+            ? folder
+            : throw new InvalidOperationException(
+                "appsettings.json içindeki Storage:Path tam bir klasör yolu olmalı (ör. D:\\PerFacEvraklar).");
+    }
 }
