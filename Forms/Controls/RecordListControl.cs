@@ -1,4 +1,5 @@
 using DevExpress.Utils;
+using DevExpress.Utils.Svg;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Base;
@@ -53,9 +54,10 @@ public abstract class RecordListControl<T> : XtraUserControl where T : class
 
     protected void AddColumn(string fieldName, string caption) => _view.Columns.AddVisible(fieldName, caption);
 
-    protected SimpleButton AddButton(string text, Action onClick, int width = 100)
+    protected SimpleButton AddButton(string text, SvgImage icon, Action onClick, int width = 105)
     {
         var button = new SimpleButton { Text = text, Width = width };
+        Ui.SetIcon(button, icon);
         button.Click += (_, _) => onClick();
         AddToToolbar(button);
         return button;

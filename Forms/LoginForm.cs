@@ -26,6 +26,7 @@ public class LoginForm : AppForm
         _password.Properties.UseSystemPasswordChar = true;
 
         var loginButton = new SimpleButton { Text = "Giriş yap" };
+        Ui.SetIcon(loginButton, AppIcons.Login);
         loginButton.Click += (_, _) => Login();
         AcceptButton = loginButton;
 

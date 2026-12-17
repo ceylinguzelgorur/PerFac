@@ -12,7 +12,7 @@ public class UsersControl : ManagedListControl<User>
     private readonly IUserService _userService;
     private readonly IDepartmentService _departmentService;
     private readonly User _caller;
-    private readonly LookUpEdit _departmentFilter = new() { Width = 170 };
+    private readonly LookUpEdit _departmentFilter = new() { Width = 160 };
 
     public UsersControl(IUserService userService, IDepartmentService departmentService, User caller)
     {
@@ -26,7 +26,7 @@ public class UsersControl : ManagedListControl<User>
         AddColumn(nameof(User.Role), "Rol");
         AddColumn(nameof(User.IsActive), "Aktif mi");
 
-        AddButton("Geçici şifre ver", ResetSelectedPassword, width: 120);
+        AddButton("Geçici şifre ver", AppIcons.Key, ResetSelectedPassword, width: 140);
         AddToToolbar(_departmentFilter);
     }
 

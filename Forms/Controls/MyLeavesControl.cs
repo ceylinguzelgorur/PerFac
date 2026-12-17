@@ -25,8 +25,8 @@ public class MyLeavesControl : RecordListControl<LeaveRequest>
         AddColumn(nameof(LeaveRequest.Status), "Durum");
         AddColumn(nameof(LeaveRequest.Reason), "Açıklama");
 
-        AddButton("Yeni talep", () => ShowEditForm(() => new LeaveRequestForm(_leaveService, _caller)));
-        _cancelButton = AddButton("İptal et", CancelSelected);
+        AddButton("Yeni talep", AppIcons.Add, () => ShowEditForm(() => new LeaveRequestForm(_leaveService, _caller)));
+        _cancelButton = AddButton("İptal et", AppIcons.Cancel, CancelSelected);
         AddToToolbar(_balance);
     }
 

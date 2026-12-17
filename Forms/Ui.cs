@@ -1,4 +1,5 @@
 using DevExpress.LookAndFeel;
+using DevExpress.Utils.Svg;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
 using PerFac.Exceptions;
@@ -11,9 +12,17 @@ public static class Ui
 {
     public const string AppName = "PerFac";
 
+    // Programın renkleri yalnızca burada tanımlanır.
+    public static readonly Color AccentColor = Color.FromArgb(91, 76, 240);
+    public static readonly Color SuccessColor = Color.FromArgb(21, 128, 61);
+    public static readonly Color WarningColor = Color.FromArgb(180, 95, 6);
+    public static readonly Color DangerColor = Color.FromArgb(185, 28, 28);
+    public static readonly Color MutedColor = Color.DimGray;
+
     public static void Initialize()
     {
         UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
+        WindowsFormsSettings.SetAccentColor(AccentColor);
         Localizer.Active = new TurkishLocalizer();
     }
 
@@ -52,11 +61,18 @@ public static class Ui
 
     public static Color GetLeaveStatusColor(LeaveStatus status) => status switch
     {
-        LeaveStatus.Pending => Color.FromArgb(180, 95, 6),
-        LeaveStatus.Approved => Color.FromArgb(21, 128, 61),
-        LeaveStatus.Rejected => Color.FromArgb(185, 28, 28),
-        _ => Color.DimGray
+        LeaveStatus.Pending => WarningColor,
+        LeaveStatus.Approved => SuccessColor,
+        LeaveStatus.Rejected => DangerColor,
+        _ => MutedColor
     };
+
+    public static void SetIcon(SimpleButton button, SvgImage icon)
+    {
+        button.ImageOptions.SvgImage = icon;
+        button.ImageOptions.SvgImageSize = new Size(18, 18);
+        button.ImageOptions.ImageToTextAlignment = ImageAlignToText.LeftCenter;
+    }
 
     /// <summary>Listeden seçim kutusunu hazırlar: ekranda ad görünür, EditValue olarak Id döner.</summary>
     public static void SetUpLookUp(LookUpEdit editor, string nullText, object items, string valueMember,

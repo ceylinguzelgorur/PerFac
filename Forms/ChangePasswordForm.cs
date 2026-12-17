@@ -39,8 +39,10 @@ public class ChangePasswordForm : AppForm
                    + "Yeni şifre en az 8 karakter olmalı; büyük harf, küçük harf ve rakam içermelidir."
         };
         var saveButton = new SimpleButton { Text = "Kaydet" };
+        Ui.SetIcon(saveButton, AppIcons.Save);
         saveButton.Click += (_, _) => Save();
         var cancelButton = new SimpleButton { Text = "Vazgeç", DialogResult = DialogResult.Cancel };
+        Ui.SetIcon(cancelButton, AppIcons.Cancel);
         AcceptButton = saveButton;
         CancelButton = cancelButton;
 

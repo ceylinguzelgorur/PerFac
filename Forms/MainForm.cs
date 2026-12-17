@@ -1,3 +1,4 @@
+using DevExpress.Utils.Svg;
 using DevExpress.XtraBars.Navigation;
 using DevExpress.XtraEditors;
 using PerFac.Forms.Controls;
@@ -61,7 +62,8 @@ public class MainForm : AppForm
             _menu.Elements.Add(new AccordionControlElement(ElementStyle.Item)
             {
                 Text = GetTitle(screen),
-                Tag = screen
+                Tag = screen,
+                ImageOptions = { SvgImage = GetIcon(screen), SvgImageSize = new Size(20, 20) }
             });
         }
 
@@ -111,6 +113,17 @@ public class MainForm : AppForm
         _ => throw new ArgumentOutOfRangeException(nameof(screen))
     };
 
+    private static SvgImage GetIcon(AppScreen screen) => screen switch
+    {
+        AppScreen.Employees => AppIcons.Employees,
+        AppScreen.Departments => AppIcons.Departments,
+        AppScreen.LeaveApprovals => AppIcons.Approvals,
+        AppScreen.Documents or AppScreen.MyDocuments => AppIcons.Documents,
+        AppScreen.MyProfile => AppIcons.Profile,
+        AppScreen.MyLeaves => AppIcons.Calendar,
+        _ => throw new ArgumentOutOfRangeException(nameof(screen))
+    };
+
     private PanelControl CreateHeader()
     {
         var userLabel = new LabelControl
@@ -120,14 +133,16 @@ public class MainForm : AppForm
             Text = $"{_user.FullName} ({Ui.GetRoleName(_user.Role)})"
         };
 
-        var changePasswordButton = new SimpleButton { Text = "Şifre değiştir", Dock = DockStyle.Right, Width = 130 };
+        var changePasswordButton = new SimpleButton { Text = "Şifre değiştir", Dock = DockStyle.Right, Width = 140 };
+        Ui.SetIcon(changePasswordButton, AppIcons.Key);
         changePasswordButton.Click += (_, _) =>
         {
             using var form = new ChangePasswordForm(_authService, _user);
             form.ShowDialog(this);
         };
 
-        var logoutButton = new SimpleButton { Text = "Çıkış yap", Dock = DockStyle.Right, Width = 110 };
+        var logoutButton = new SimpleButton { Text = "Çıkış yap", Dock = DockStyle.Right, Width = 120 };
+        Ui.SetIcon(logoutButton, AppIcons.Logout);
         logoutButton.Click += (_, _) =>
         {
             LogoutRequested = true;

@@ -14,9 +14,9 @@ public abstract class ManagedListControl<T> : RecordListControl<T> where T : cla
 
     protected ManagedListControl()
     {
-        AddButton("Ekle", () => ShowEditForm(() => CreateEditForm(null)));
-        _editButton = AddButton("Düzenle", EditSelected);
-        _toggleButton = AddButton("Pasife al", ToggleSelected);
+        AddButton("Ekle", AppIcons.Add, () => ShowEditForm(() => CreateEditForm(null)));
+        _editButton = AddButton("Düzenle", AppIcons.Edit, EditSelected);
+        _toggleButton = AddButton("Pasife al", AppIcons.Deactivate, ToggleSelected);
     }
 
     /// <summary>Ekle/düzenle penceresini oluşturur; yeni kayıt için record null gelir.</summary>
@@ -41,7 +41,10 @@ public abstract class ManagedListControl<T> : RecordListControl<T> where T : cla
         T? record = SelectedRecord;
         _editButton.Enabled = record != null;
         _toggleButton.Enabled = record != null;
-        _toggleButton.Text = record == null || IsActive(record) ? "Pasife al" : "Aktifleştir";
+
+        bool canDeactivate = record == null || IsActive(record);
+        _toggleButton.Text = canDeactivate ? "Pasife al" : "Aktifleştir";
+        Ui.SetIcon(_toggleButton, canDeactivate ? AppIcons.Deactivate : AppIcons.Activate);
     }
 
     protected override void OnRecordDoubleClick() => EditSelected();

@@ -1,3 +1,4 @@
+using DevExpress.Utils.Svg;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.DXErrorProvider;
 using DevExpress.XtraLayout;
@@ -40,11 +41,13 @@ public abstract class EditForm : AppForm
     }
 
     /// <summary>Alanlar eklendikten sonra, alt sınıfın yapıcı metodunun sonunda çağrılır.</summary>
-    protected void AddButtons(string saveText = "Kaydet")
+    protected void AddButtons(string saveText = "Kaydet", SvgImage? saveIcon = null)
     {
         var saveButton = new SimpleButton { Text = saveText };
+        Ui.SetIcon(saveButton, saveIcon ?? AppIcons.Save);
         saveButton.Click += (_, _) => Save();
         var cancelButton = new SimpleButton { Text = "Vazgeç", DialogResult = DialogResult.Cancel };
+        Ui.SetIcon(cancelButton, AppIcons.Cancel);
         AcceptButton = saveButton;
         CancelButton = cancelButton;
 

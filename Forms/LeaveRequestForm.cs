@@ -34,7 +34,7 @@ public class LeaveRequestForm : EditForm
         AddField("Bitiş tarihi", _endDate);
         AddField("Açıklama (isteğe bağlı)", _reason);
         _summary = AddInfo(" ");
-        AddButtons("Gönder");
+        AddButtons("Gönder", AppIcons.Send);
 
         FormRules.Must(Validator, _startDate, () => _startDate.EditValue is DateTime, "Başlangıç tarihini seçin.");
         FormRules.Must(Validator, _endDate, () => _endDate.EditValue is DateTime, "Bitiş tarihini seçin.");
