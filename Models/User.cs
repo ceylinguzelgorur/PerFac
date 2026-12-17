@@ -1,4 +1,5 @@
 using System.Net.Mail;
+using System.Text.RegularExpressions;
 using PerFac.Exceptions;
 
 namespace PerFac.Models;
@@ -8,6 +9,11 @@ namespace PerFac.Models;
 /// </summary>
 public abstract class User
 {
+    public const int MaxUsernameLength = 50;
+    public const int MaxNameLength = 50;
+    public const int MaxEmailLength = 150;
+    public const int MaxPhoneLength = 20;
+
     private string _username = string.Empty;
     private string _firstName = string.Empty;
     private string _lastName = string.Empty;
@@ -66,12 +72,8 @@ public abstract class User
         set
         {
             string email = Require(value, "E-posta");
-            if (!MailAddress.TryCreate(email, out MailAddress? parsed)
-                || parsed.Address != email
-                || !parsed.Host.Contains('.'))
-            {
+            if (!IsValidEmail(email))
                 throw new BusinessRuleException("Geçerli bir e-posta adresi girin.");
-            }
             _email = email;
         }
     }
@@ -104,6 +106,22 @@ public abstract class User
         PasswordHash = Require(passwordHash, "Şifre");
         MustChangePassword = true;
     }
+
+    // Biçim kuralları tek yerde durur; form da servis de bunları kullanır (H1).
+    public static bool IsValidUsername(string username) => Regex.IsMatch(username, @"\A[A-Za-z0-9._-]+\z");
+
+    public static bool IsValidEmail(string email) =>
+        MailAddress.TryCreate(email, out MailAddress? parsed)
+        && parsed.Address == email
+        && parsed.Host.Contains('.');
+
+    /// <summary>En az 10 rakam; aralarda boşluk, tire ve parantez olabilir.</summary>
+    public static bool IsValidPhone(string phone) =>
+        phone.Length <= MaxPhoneLength
+        && Regex.IsMatch(phone, @"\A\+?[0-9 ()-]+\z")
+        && phone.Count(char.IsDigit) >= 10;
+
+    public static bool IsValidHireDate(DateTime date) => date.Year >= 1950 && date.Date <= DateTime.Today;
 
     private static string Require(string value, string fieldName)
     {

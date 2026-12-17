@@ -4,6 +4,8 @@ namespace PerFac.Models;
 
 public class Department
 {
+    public const int MaxNameLength = 100;
+
     private string _name = string.Empty;
 
     // EF Core nesneyi veritabanından okurken bu kurucuyu kullanır.

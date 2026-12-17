@@ -1,22 +1,39 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+
 namespace PerFac.Data.Repositories;
 
 /// <summary>Generic depo: aynı kod User, Department, LeaveRequest ve Document için çalışır.</summary>
 public class Repository<T> : IRepository<T> where T : class
 {
-    private readonly PerFacDbContext _context;
-
     public Repository(PerFacDbContext context)
     {
-        _context = context;
+        Context = context;
     }
 
-    public void Add(T entity) => Save(() => _context.Set<T>().Add(entity));
+    /// <summary>Özel sorgu yazan alt sınıflar da kullanabilsin diye protected.</summary>
+    protected PerFacDbContext Context { get; }
 
-    public T? GetById(int id) => DatabaseErrors.Run(() => _context.Set<T>().Find(id));
+    public void Add(T entity) => Save(() => Context.Set<T>().Add(entity));
 
-    public List<T> GetAll() => DatabaseErrors.Run(() => _context.Set<T>().ToList());
+    public T? GetById(int id) => DatabaseErrors.Run(() =>
+    {
+        T? entity = Context.Set<T>().Find(id);
+        // Find bellekteki eski kopyayı verebilir; kayıt başka bir bilgisayarda değişmiş olabilir.
+        if (entity != null)
+            Context.Entry(entity).Reload();
+        return entity;
+    });
 
-    public void Update(T entity) => Save(() => _context.Set<T>().Update(entity));
+    public List<T> GetAll() => DatabaseErrors.Run(() => Context.Set<T>().ToList());
+
+    public void Update(T entity) => Save(() =>
+    {
+        // Takip edilen kayıtta EF Core yalnızca değişen sütunları yazar; diğerlerinin üzerine yazılmaz.
+        EntityEntry<T> entry = Context.Entry(entity);
+        if (entry.State == EntityState.Detached)
+            entry.State = EntityState.Modified;
+    });
 
     private void Save(Action change)
     {
@@ -25,13 +42,13 @@ public class Repository<T> : IRepository<T> where T : class
             DatabaseErrors.Run(() =>
             {
                 change();
-                _context.SaveChanges();
+                Context.SaveChanges();
             });
         }
         catch
         {
             // Kaydedilemeyen değişiklik bellekte kalıp sonraki kayıtla birlikte gitmesin.
-            _context.ChangeTracker.Clear();
+            Context.ChangeTracker.Clear();
             throw;
         }
     }

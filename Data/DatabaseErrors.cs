@@ -40,6 +40,8 @@ public static class DatabaseErrors
                 "MySQL kullanıcı adı veya şifresi kabul edilmedi. appsettings.json içindeki bağlantı bilgilerini kontrol edin.",
             MySqlErrorCode.UnknownDatabase =>
                 "Veritabanı bulunamadı. appsettings.json içindeki veritabanı adını kontrol edin.",
+            MySqlErrorCode.DuplicateKeyEntry =>
+                "Bu bilgilerle kayıtlı başka bir kayıt var. Listeyi yenileyip tekrar deneyin.",
             _ => "Veritabanı işlemi tamamlanamadı. MySQL bağlantısını kontrol edip tekrar deneyin."
         };
         return new DatabaseException(message, exception);

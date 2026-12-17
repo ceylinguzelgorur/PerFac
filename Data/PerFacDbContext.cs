@@ -18,7 +18,7 @@ public class PerFacDbContext : DbContext
     {
         modelBuilder.Entity<Department>(entity =>
         {
-            entity.Property(d => d.Name).HasMaxLength(100);
+            entity.Property(d => d.Name).HasMaxLength(Department.MaxNameLength);
             entity.HasIndex(d => d.Name).IsUnique();
         });
 
@@ -30,12 +30,12 @@ public class PerFacDbContext : DbContext
                 .HasValue<Employee>(UserRole.Employee);
             entity.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
 
-            entity.Property(u => u.Username).HasMaxLength(50);
+            entity.Property(u => u.Username).HasMaxLength(User.MaxUsernameLength);
             entity.Property(u => u.PasswordHash).HasMaxLength(100);
-            entity.Property(u => u.FirstName).HasMaxLength(50);
-            entity.Property(u => u.LastName).HasMaxLength(50);
-            entity.Property(u => u.Email).HasMaxLength(150);
-            entity.Property(u => u.Phone).HasMaxLength(20);
+            entity.Property(u => u.FirstName).HasMaxLength(User.MaxNameLength);
+            entity.Property(u => u.LastName).HasMaxLength(User.MaxNameLength);
+            entity.Property(u => u.Email).HasMaxLength(User.MaxEmailLength);
+            entity.Property(u => u.Phone).HasMaxLength(User.MaxPhoneLength);
             entity.Property(u => u.HireDate).HasColumnType("date");
             entity.HasIndex(u => u.Username).IsUnique();
             entity.HasIndex(u => u.Email).IsUnique();
