@@ -20,4 +20,13 @@ public static class FormRules
             CaseSensitive = true,
             ErrorText = errorText
         });
+
+    /// <summary>Hazır kurallarla anlatılamayan koşullar için (e-posta biçimi gibi).</summary>
+    public static void Must(DXValidationProvider validator, Control control, Func<bool> isValid, string errorText) =>
+        validator.SetValidationRule(control, new PredicateRule(isValid) { ErrorText = errorText });
+
+    private sealed class PredicateRule(Func<bool> isValid) : ValidationRule
+    {
+        public override bool Validate(Control control, object value) => isValid();
+    }
 }

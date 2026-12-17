@@ -2,6 +2,7 @@ using DevExpress.LookAndFeel;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
 using PerFac.Exceptions;
+using PerFac.Models;
 
 namespace PerFac.Forms;
 
@@ -35,7 +36,22 @@ public static class Ui
         return false;
     }
 
-    /// <summary>DevExpress mesaj kutularının düğmelerini Türkçeleştirir.</summary>
+    public static string GetRoleName(UserRole role) => role == UserRole.Admin ? "Admin" : "Personel";
+
+    /// <summary>Listeden seçim kutusunu hazırlar: ekranda ad görünür, EditValue olarak Id döner.</summary>
+    public static void SetUpLookUp(LookUpEdit editor, string nullText, object items, string valueMember,
+        string displayMember)
+    {
+        editor.Properties.DataSource = items;
+        editor.Properties.ValueMember = valueMember;
+        editor.Properties.DisplayMember = displayMember;
+        editor.Properties.Columns.Add(new LookUpColumnInfo(displayMember));
+        editor.Properties.ShowHeader = false;
+        editor.Properties.ShowFooter = false;
+        editor.Properties.NullText = nullText;
+    }
+
+    /// <summary>DevExpress mesaj kutularının ve takvimin düğmelerini Türkçeleştirir.</summary>
     private sealed class TurkishLocalizer : Localizer
     {
         public override string GetLocalizedString(StringId id) => id switch
@@ -45,6 +61,8 @@ public static class Ui
             StringId.XtraMessageBoxRetryButtonText => "Tekrar dene",
             StringId.XtraMessageBoxYesButtonText => "Evet",
             StringId.XtraMessageBoxNoButtonText => "Hayır",
+            StringId.DateEditToday => "Bugün",
+            StringId.DateEditClear => "Temizle",
             _ => base.GetLocalizedString(id)
         };
     }
