@@ -8,11 +8,15 @@ using PerFac.Exceptions;
 using PerFac.Forms;
 using PerFac.Models;
 using PerFac.Services;
+using PerFac.Services.Ai;
 
 namespace PerFac;
 
 internal static class Program
 {
+    // Program boyunca tek HttpClient kullanılır; her istekte yenisini açmak bağlantı israfıdır.
+    private static readonly HttpClient HttpClient = new();
+
     [STAThread]
     private static void Main()
     {
@@ -54,6 +58,7 @@ internal static class Program
         IDepartmentService departmentService = new DepartmentService(departments, users);
         ILeaveService leaveService = new LeaveService(leaveRequests, users, documentStorage);
         IDocumentService documentService = new DocumentService(documents, users, documentStorage);
+        ILeaveSummaryService summaryService = new LeaveSummaryService(leaveRequests, users, settings.Assistant);
 
         using var loginForm = new LoginForm(authService);
         Application.Run(loginForm);
@@ -61,7 +66,7 @@ internal static class Program
             return false;
 
         using var mainForm = new MainForm(authService, userService, departmentService, leaveService,
-            documentService, loginForm.AuthenticatedUser);
+            documentService, summaryService, loginForm.AuthenticatedUser);
         Application.Run(mainForm);
         return mainForm.LogoutRequested;
     }
@@ -92,7 +97,7 @@ internal static class Program
         IConfiguration configuration = LoadConfiguration();
         var settings = new StartupSettings(
             AppConfiguration.CreateDbOptions(configuration), configuration["Seed:TemporaryPassword"],
-            AppConfiguration.GetDocumentFolder(configuration));
+            AppConfiguration.GetDocumentFolder(configuration), CreateAssistant(configuration));
 
         using var context = new PerFacDbContext(settings.DbOptions);
         DatabaseErrors.Run(() =>
@@ -102,6 +107,12 @@ internal static class Program
         });
         return settings;
     }
+
+    /// <summary>Anahtar boşsa da aynı nesne kurulur; yedeğe geçme kararını FallbackAiAssistant verir.</summary>
+    private static IAiAssistant CreateAssistant(IConfiguration configuration) =>
+        new FallbackAiAssistant(
+            new GeminiAssistant(HttpClient, configuration["Gemini:ApiKey"], configuration["Gemini:Model"]),
+            new RuleBasedAssistant());
 
     private static IConfiguration LoadConfiguration()
     {
@@ -120,5 +131,5 @@ internal static class Program
         XtraMessageBox.Show(message, Ui.AppName, buttons, MessageBoxIcon.Error);
 
     private sealed record StartupSettings(DbContextOptions<PerFacDbContext> DbOptions, string? TemporaryPassword,
-        string DocumentFolder);
+        string DocumentFolder, IAiAssistant Assistant);
 }

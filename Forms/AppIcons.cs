@@ -20,6 +20,7 @@ public static class AppIcons
     public static SvgImage Open => Get("icon builder/actions_folderopen");
     public static SvgImage Upload => Get("icon builder/actions_attach");
     public static SvgImage Download => Get("export/exportfile");
+    public static SvgImage Ai => Get("xaf/action_ai");
     public static SvgImage Delete => Get("icon builder/actions_trash");
 
     public static SvgImage Home => Get("icon builder/actions_home");

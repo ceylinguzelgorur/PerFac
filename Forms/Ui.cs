@@ -35,16 +35,33 @@ public static class Ui
             action();
             return true;
         }
-        catch (BusinessRuleException ex)
+        catch (Exception ex) when (IsExpected(ex))
         {
-            XtraMessageBox.Show(owner, ex.Message, AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            ShowError(owner, ex);
+            return false;
         }
-        catch (DatabaseException ex)
-        {
-            XtraMessageBox.Show(owner, ex.Message, AppName, MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-        return false;
     }
+
+    /// <summary>TryRun'ın uzun süren işler için olanı; iş bitene kadar ekran donmaz.</summary>
+    public static async Task<bool> TryRunAsync(IWin32Window owner, Func<Task> action)
+    {
+        try
+        {
+            await action();
+            return true;
+        }
+        catch (Exception ex) when (IsExpected(ex))
+        {
+            ShowError(owner, ex);
+            return false;
+        }
+    }
+
+    private static bool IsExpected(Exception exception) => exception is BusinessRuleException or DatabaseException;
+
+    private static void ShowError(IWin32Window owner, Exception exception) =>
+        XtraMessageBox.Show(owner, exception.Message, AppName, MessageBoxButtons.OK,
+            exception is BusinessRuleException ? MessageBoxIcon.Warning : MessageBoxIcon.Error);
 
     public static string GetRoleName(UserRole role) => role == UserRole.Admin ? "Admin" : "Personel";
 

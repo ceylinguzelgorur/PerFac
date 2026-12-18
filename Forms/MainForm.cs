@@ -17,18 +17,20 @@ public class MainForm : AppForm
     private readonly IDepartmentService _departmentService;
     private readonly ILeaveService _leaveService;
     private readonly IDocumentService _documentService;
+    private readonly ILeaveSummaryService _summaryService;
     private readonly User _user;
     private readonly AccordionControl _menu = new();
     private readonly PanelControl _content = new();
 
     public MainForm(IAuthService authService, IUserService userService, IDepartmentService departmentService,
-        ILeaveService leaveService, IDocumentService documentService, User user)
+        ILeaveService leaveService, IDocumentService documentService, ILeaveSummaryService summaryService, User user)
     {
         _authService = authService;
         _userService = userService;
         _departmentService = departmentService;
         _leaveService = leaveService;
         _documentService = documentService;
+        _summaryService = summaryService;
         _user = user;
 
         Text = Ui.AppName;
@@ -111,7 +113,8 @@ public class MainForm : AppForm
     {
         AppScreen.Employees => new UsersControl(_userService, _departmentService, _user),
         AppScreen.Departments => new DepartmentsControl(_departmentService, _user),
-        AppScreen.LeaveApprovals => new LeaveApprovalsControl(_leaveService, _documentService, _user),
+        AppScreen.LeaveApprovals => new LeaveApprovalsControl(
+            _leaveService, _documentService, _summaryService, _user),
         AppScreen.Documents => new DocumentsControl(_documentService, _userService, _user),
         AppScreen.MyLeaves => new MyLeavesControl(_leaveService, _user),
         AppScreen.MyDocuments => new MyDocumentsControl(_documentService, _user),
