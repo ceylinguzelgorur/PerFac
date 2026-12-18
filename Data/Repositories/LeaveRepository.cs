@@ -33,4 +33,15 @@ public class LeaveRepository : Repository<LeaveRequest>, ILeaveRepository
 
     public int CountPending() => DatabaseErrors.Run(() =>
         Context.LeaveRequests.Count(l => l.Status == LeaveStatus.Pending));
+
+    // Bir kişinin iki ayrı izni olabilir; Distinct ile kişiler sayılır, talepler değil.
+    public int CountColleaguesOnLeave(Employee employee, DateTime startDate, DateTime endDate) =>
+        DatabaseErrors.Run(() => Context.LeaveRequests
+            .Where(l => l.Status == LeaveStatus.Approved
+                        && l.StartDate <= endDate && l.EndDate >= startDate
+                        && l.EmployeeId != employee.Id
+                        && l.Employee!.IsActive && l.Employee.DepartmentId == employee.DepartmentId)
+            .Select(l => l.EmployeeId)
+            .Distinct()
+            .Count());
 }

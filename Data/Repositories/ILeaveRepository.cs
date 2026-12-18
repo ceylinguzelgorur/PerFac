@@ -15,4 +15,7 @@ public interface ILeaveRepository : IRepository<LeaveRequest>
     LeaveRequest? GetByIdWithDocument(int id);
 
     int CountPending();
+
+    /// <summary>Aynı departmanda, verilen tarihlerde onaylı izni olan diğer aktif personelin sayısı.</summary>
+    int CountColleaguesOnLeave(Employee employee, DateTime startDate, DateTime endDate);
 }

@@ -23,7 +23,7 @@ public class LeaveService : ILeaveService
     public LeaveBalance GetOwnBalance(User caller, int year)
     {
         Employee employee = EmployeeGuard.FindEmployee(_users, caller);
-        return CalculateBalance(employee, _leaveRequests.GetByEmployee(employee.Id), year);
+        return LeaveBalance.Calculate(employee, _leaveRequests.GetByEmployee(employee.Id), year);
     }
 
     public void Create(User caller, LeaveKind kind, DateTime startDate, DateTime endDate, string? reason,
@@ -35,7 +35,7 @@ public class LeaveService : ILeaveService
         EnsureValidDates(request);
         List<LeaveRequest> existing = _leaveRequests.GetByEmployee(employee.Id);
         EnsureNoOverlap(request, existing);
-        EnsureEnoughQuota(request, CalculateBalance(employee, existing, request.StartDate.Year));
+        EnsureEnoughQuota(request, LeaveBalance.Calculate(employee, existing, request.StartDate.Year));
 
         if (request.RequiresDocument)
             AddWithReport(request, reportPath);
@@ -146,14 +146,5 @@ public class LeaveService : ILeaveService
             throw new BusinessRuleException(
                 $"Yıllık izin hakkınız yetmiyor. {balance.Year} için kalan: {balance.RemainingDays} gün, "
                 + $"istenen: {request.DayCount} gün.");
-    }
-
-    /// <summary>Hak eksi o yılın bekleyen ve onaylı talepleri; haktan düşüp düşmediğine türün kendisi karar verir.</summary>
-    private static LeaveBalance CalculateBalance(Employee employee, List<LeaveRequest> requests, int year)
-    {
-        int usedDays = requests
-            .Where(l => l.IsOpen && l.DeductsFromQuota && l.StartDate.Year == year)
-            .Sum(l => l.DayCount);
-        return new LeaveBalance(year, employee.AnnualLeaveDays, usedDays);
     }
 }
