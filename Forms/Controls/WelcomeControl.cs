@@ -87,6 +87,7 @@ public class WelcomeControl : XtraUserControl
             Text = text,
             Dock = DockStyle.Top,
             AutoSizeMode = LabelAutoSizeMode.None,
+            AutoEllipsis = true,
             Height = height,
             Padding = new Padding(24, 0, 24, 0)
         };

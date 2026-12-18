@@ -124,7 +124,7 @@ public static class Ui
         editor.Properties.NullText = nullText;
     }
 
-    /// <summary>DevExpress mesaj kutularının ve takvimin düğmelerini Türkçeleştirir.</summary>
+    /// <summary>DevExpress mesaj kutularının, takvimin ve sağ tık menüsünün yazılarını Türkçeleştirir.</summary>
     private sealed class TurkishLocalizer : Localizer
     {
         public override string GetLocalizedString(StringId id) => id switch
@@ -136,6 +136,12 @@ public static class Ui
             StringId.XtraMessageBoxNoButtonText => "Hayır",
             StringId.DateEditToday => "Bugün",
             StringId.DateEditClear => "Temizle",
+            StringId.TextEditMenuUndo => "Geri al",
+            StringId.TextEditMenuCut => "Kes",
+            StringId.TextEditMenuCopy => "Kopyala",
+            StringId.TextEditMenuPaste => "Yapıştır",
+            StringId.TextEditMenuDelete => "Sil",
+            StringId.TextEditMenuSelectAll => "Tümünü seç",
             _ => base.GetLocalizedString(id)
         };
     }

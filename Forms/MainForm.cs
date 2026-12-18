@@ -150,6 +150,7 @@ public class MainForm : AppForm
         {
             Dock = DockStyle.Fill,
             AutoSizeMode = LabelAutoSizeMode.None,
+            AutoEllipsis = true, // Uzun ad düğmelerin altında kesilmek yerine "..." ile biter.
             Text = $"{_user.FullName} ({Ui.GetRoleName(_user.Role)})"
         };
 
