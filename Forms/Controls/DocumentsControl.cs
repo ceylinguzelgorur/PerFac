@@ -21,13 +21,6 @@ public class DocumentsControl : DocumentListControl
         AddMissingLabel();
     }
 
-    protected override void OnLoad(EventArgs e)
-    {
-        Ui.TryRun(this, FillEmployeeFilter);
-        base.OnLoad(e);
-        _employeeFilter.EditValueChanged += (_, _) => ReloadRecords();
-    }
-
     protected override List<Document> LoadRecords()
     {
         int? employeeId = _employeeFilter.EditValue is int id && id != FilterOption.All ? id : null;
@@ -37,7 +30,7 @@ public class DocumentsControl : DocumentListControl
         return employeeId == null ? documents : documents.Where(d => d.EmployeeId == employeeId).ToList();
     }
 
-    private void FillEmployeeFilter()
+    protected override void FillFilters()
     {
         var options = new List<FilterOption> { new(FilterOption.All, "Tüm personel") };
         options.AddRange(_userService.GetAll(Caller)
@@ -47,5 +40,6 @@ public class DocumentsControl : DocumentListControl
         Ui.SetUpLookUp(_employeeFilter, string.Empty, options,
             nameof(FilterOption.Id), nameof(FilterOption.Name));
         _employeeFilter.EditValue = FilterOption.All;
+        _employeeFilter.EditValueChanged += (_, _) => ReloadRecords();
     }
 }

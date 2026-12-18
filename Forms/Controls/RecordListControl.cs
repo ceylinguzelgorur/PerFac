@@ -50,7 +50,16 @@ public abstract class RecordListControl<T> : XtraUserControl where T : class
         AutoScaleMode = AutoScaleMode.Dpi;
 
         base.OnLoad(e);
-        ReloadRecords();
+        // Filtre okunamadıysa liste de okunamaz; aynı hata mesajı ikinci kez gösterilmez.
+        if (Ui.TryRun(this, FillFilters))
+            ReloadRecords();
+        else
+            UpdateButtons();
+    }
+
+    /// <summary>Liste ilk kez okunmadan önce filtre kutularını doldurmak isteyen alt sınıflar için.</summary>
+    protected virtual void FillFilters()
+    {
     }
 
     protected GridColumn AddColumn(string fieldName, string caption) =>

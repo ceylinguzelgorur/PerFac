@@ -28,13 +28,6 @@ public class UsersControl : ManagedListControl<User>
         AddToToolbar(_departmentFilter);
     }
 
-    protected override void OnLoad(EventArgs e)
-    {
-        Ui.TryRun(this, FillDepartmentFilter);
-        base.OnLoad(e);
-        _departmentFilter.EditValueChanged += (_, _) => ReloadRecords();
-    }
-
     protected override List<User> LoadRecords()
     {
         List<User> users = _userService.GetAll(_caller);
@@ -59,7 +52,7 @@ public class UsersControl : ManagedListControl<User>
     protected override string? GetDisplayText(object? value) =>
         value is UserRole role ? Ui.GetRoleName(role) : base.GetDisplayText(value);
 
-    private void FillDepartmentFilter()
+    protected override void FillFilters()
     {
         var options = new List<FilterOption> { new(FilterOption.All, "Tüm departmanlar") };
         options.AddRange(_departmentService.GetAll(_caller).Select(d => new FilterOption(d.Id, d.Name)));
@@ -67,6 +60,7 @@ public class UsersControl : ManagedListControl<User>
         Ui.SetUpLookUp(_departmentFilter, string.Empty, options,
             nameof(FilterOption.Id), nameof(FilterOption.Name));
         _departmentFilter.EditValue = FilterOption.All;
+        _departmentFilter.EditValueChanged += (_, _) => ReloadRecords();
     }
 
     private void ResetSelectedPassword()
