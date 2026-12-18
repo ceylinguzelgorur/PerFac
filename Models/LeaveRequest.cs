@@ -128,9 +128,11 @@ public abstract class LeaveRequest
     public static int CountDays(DateTime startDate, DateTime endDate)
     {
         int count = 0;
-        for (DateTime day = startDate.Date; day <= endDate.Date; day = day.AddDays(1))
+        int lastOffset = (endDate.Date - startDate.Date).Days;
+        // Bitişten sonraki güne hiç geçilmez; 31.12.9999'un ertesi günü olmadığı için hata verirdi.
+        for (int offset = 0; offset <= lastOffset; offset++)
         {
-            if (day.DayOfWeek != DayOfWeek.Sunday)
+            if (startDate.AddDays(offset).DayOfWeek != DayOfWeek.Sunday)
                 count++;
         }
         return count;
