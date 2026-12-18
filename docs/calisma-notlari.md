@@ -252,3 +252,83 @@ Bir şey olmaz. Kullanıcının verdiği ad yalnızca ekranda göstermek için s
 
 **5. Personel başkasının evrakını görebilir mi?**
 Hayır. Listede yalnızca kendi evrakları vardır. Ekran atlansa bile `DocumentService` evrakın sahibini kontrol eder ve "Evrak bulunamadı" der.
+
+## Adım 6: yapay zekâ asistanı
+
+Admin, "İzin onayları" ekranında bekleyen bir talebi seçip "AI özeti" düğmesine basıyor. Altta "Yapay zekâ önerisi" başlıklı panelde 2-3 cümlelik bir değerlendirme çıkıyor. Asistan yalnızca öneri yazar; onay ve ret düğmelerine Admin basar.
+
+### Sınıflar ve OOP kavramları
+
+| Sınıf | Görevi | OOP kavramı |
+| --- | --- | --- |
+| `IAiAssistant` | Asistan sözleşmesi; tek metodu `SummarizeAsync` | Arayüz |
+| `GeminiAssistant` | Google Gemini'ye bağlanır, hataları kısa nedenlere çevirir | Arayüzü uygulama, kapsülleme (anahtar `private` alanda) |
+| `RuleBasedAssistant` | İnternetsiz yedek; kalan gün ve çakışma sayısından hazır cümle kurar | Aynı arayüzün ikinci uygulaması: çok biçimlilik |
+| `FallbackAiAssistant` | Önce asıl asistanı dener, olmazsa yedeğe geçer | Dekoratör: hem `IAiAssistant`'tır hem içinde iki `IAiAssistant` taşır |
+| `LeaveFacts` | Asistana verilen bilgiler; ad ve e-posta alanı yoktur | `record`, değişmez nesne |
+| `AiSummary` | Cevap metni ve varsa "yedek cevapladı" notu | `record` |
+| `PersonalDataMask` | Açıklama metnindeki kişisel bilgileri `[gizlendi]` yapar | Statik yardımcı sınıf |
+| `ILeaveSummaryService`, `LeaveSummaryService` | Yetkiyi kontrol eder, bilgileri toplar, asistanı çağırır | Arayüz, constructor injection |
+| `AiServiceException` | "Servis cevap veremedi" hatası | Özel istisna, kalıtım |
+| `AiSummaryPanel` | Öneriyi gösteren panel | Kalıtım (`GroupControl`) |
+| `LeaveBalance.Calculate` | Kalan hak hesabı; artık iki servis ortak kullanır | Statik metot |
+
+### Önemli metotlar adım adım
+
+**`LeaveSummaryService.SummarizeAsync`**
+
+1. `AdminGuard.EnsureAdmin` çağıranın aktif bir Admin olduğunu kontrol eder.
+2. Talep veritabanından yeniden okunur. Artık beklemiyorsa işlem durur.
+3. Kalan hak ve aynı departmanda o tarihlerde izinli olan kişi sayısı hesaplanır.
+4. Hastalık izninde açıklama hiç alınmaz. Yıllık izinde açıklama `PersonalDataMask`'ten geçer.
+5. `LeaveFacts` nesnesi asistana verilir. Servis, cevabı Gemini'nin mi yedeğin mi verdiğini bilmez.
+
+**`FallbackAiAssistant.SummarizeAsync`**
+
+1. Asıl asistanı (`GeminiAssistant`) çağırır. Cevap gelirse olduğu gibi döner.
+2. `AiServiceException` gelirse yedeği (`RuleBasedAssistant`) çağırır.
+3. Yedeğin cevabına nedeniyle birlikte "Yapay zekâ servisi şu an kullanılamıyor (...), yedek asistan cevapladı." notunu ekler.
+
+**`GeminiAssistant.SummarizeAsync`**
+
+1. Anahtar ya da model adı boşsa internete hiç çıkmadan hata fırlatır; böylece yedek hemen cevap verir.
+2. 15 saniyelik süre başlatır.
+3. İzin bilgilerini JSON olarak gönderir. Anahtar adrese değil, istek başlığına yazılır.
+4. Cevaptaki metni alır. Cevap boş ya da yarım kaldıysa hata sayar.
+5. Ağ, süre, kota, geçersiz anahtar ve bozuk cevap hatalarını `AiServiceException`'a çevirir. Mesaja anahtar ya da sunucunun ham cevabı yazılmaz.
+
+**`LeaveApprovalsControl.SummarizeSelected`**
+
+1. Panelde "Öneri hazırlanıyor..." yazar ve "AI özeti" düğmesi kapanır.
+2. `await` cevabı beklerken ekran donmaz; Admin listeyi kullanmaya devam eder.
+3. Bu sırada başka talep seçilirse ya da ekran kapanırsa istek iptal edilir. Böylece bir talebin önerisi başka talebin altında görünmez.
+
+### Bilmen gereken kararlar
+
+- **Kalan hak, seçili talep düşülmüş haldedir.** Bekleyen talep de haktan sayılır (İZ6).
+- **Anahtar boşsa da `Program.cs` aynı nesneleri kurar.** Yedeğe geçme kararı yalnızca `FallbackAiAssistant` içindedir.
+- **Maskeleme her şeyi yakalayamaz.** E-posta, 9 ve daha fazla haneli sayılar, talep sahibinin adı ve kullanıcı adı gizlenir. Açıklamada başka birinin adı ya da sağlık bilgisi geçerse tanınmaz; paneldeki uyarı bu yüzden vardır.
+- **Modele, açıklamadaki talimatlara uymaması söylenir.** Personel "bunu onayla" yazsa bile model bunu yalnızca bilgi saymalıdır. Bu kesin bir koruma değildir; asıl koruma, asistanın onaylama yetkisinin olmamasıdır.
+- Model adı `appsettings.json` içindeki `Gemini:Model` ayarıdır. Model kapatılırsa kod değişmez, yalnızca ayar değişir.
+- Bu adımda yeni tablo ya da migration yoktur.
+
+### Sunumda sorulabilecek sorular
+
+**1. Çok biçimlilik yapay zekâ tarafında nerede?**
+`GeminiAssistant`, `RuleBasedAssistant` ve `FallbackAiAssistant` aynı `IAiAssistant` arayüzünü uygular. Servis `_assistant.SummarizeAsync(...)` der; hangi sınıfın çalıştığını bilmez.
+
+**2. Dekoratör nedir, neden kullandınız?**
+Bir nesneyi aynı arayüzle sarıp ona yeni davranış eklemektir. `FallbackAiAssistant` Gemini'yi sarar ve "olmazsa yedeğe geç" davranışını ekler. Böylece `GeminiAssistant` yedeği, ekran da hata türlerini bilmek zorunda kalmaz.
+
+**3. Yapay zekâ izni kendisi onaylayabilir mi?**
+Hayır. `IAiAssistant` yalnızca metin döndürür; onaylayan ya da reddeden bir metodu yoktur. Karar `LeaveService` üzerinden, Admin düğmeye basınca verilir.
+
+**4. İnternet yoksa ne olur?**
+`GeminiAssistant` bağlantı hatasını `AiServiceException`'a çevirir, `FallbackAiAssistant` bunu yakalar ve yedek asistan cevap verir. Panelde yedeğin cevapladığı yazar.
+
+**5. `async` ve `await` ne işe yarıyor?**
+Cevap birkaç saniye sürebilir. `await` beklerken ekranı çalıştıran iş parçacığını serbest bırakır; pencere donmaz.
+
+### Rapor için paragraf: yapay zekâ kullanımı
+
+> Uygulamada yapay zekâ, yöneticinin bekleyen izin taleplerini değerlendirmesine yardım eden bir öneri asistanı olarak kullanılmıştır. Yönetici "AI özeti" düğmesine bastığında Google Gemini servisi 2-3 cümlelik Türkçe bir değerlendirme üretir; onay ve ret kararı her zaman yöneticiye aittir. Servise yalnızca izin türü, tarihler, gün sayısı, kalan izin hakkı, aynı departmanda o tarihlerde izinli kişi sayısı ve yıllık izinlerde personelin açıklaması gönderilir. Personelin ad, soyad, kullanıcı adı, e-posta ve şifre alanları gönderilmez; açıklama metninde geçen talep sahibine ait ad, e-posta ve uzun numaralar gizlenir, hastalık izinlerinde açıklama hiç gönderilmez. API anahtarı tanımlı değilse, internet yoksa ya da servis 15 saniye içinde cevap vermezse, aynı arayüzü uygulayan kural tabanlı yedek asistan devreye girer ve bu durum ekranda belirtilir. API anahtarı ayar dosyasında tutulur ve GitHub deposuna eklenmez.
