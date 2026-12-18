@@ -1,3 +1,4 @@
+using System.Globalization;
 using DevExpress.XtraEditors;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -24,6 +25,10 @@ internal static class Program
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
         Application.ThreadException += (_, e) =>
             ShowError($"Beklenmeyen bir hata oluştu.\n\n{e.Exception.Message}", MessageBoxButtons.OK);
+
+        // Tarihler ve büyük/küçük harf (ı-I, i-İ) İngilizce Windows'ta da Türkçe kurallarla çalışsın.
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
+        CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture;
 
         ApplicationConfiguration.Initialize();
         Ui.Initialize();
