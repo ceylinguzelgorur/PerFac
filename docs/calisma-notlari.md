@@ -332,3 +332,20 @@ Cevap birkaç saniye sürebilir. `await` beklerken ekranı çalıştıran iş pa
 ### Rapor için paragraf: yapay zekâ kullanımı
 
 > Uygulamada yapay zekâ, yöneticinin bekleyen izin taleplerini değerlendirmesine yardım eden bir öneri asistanı olarak kullanılmıştır. Yönetici "AI özeti" düğmesine bastığında Google Gemini servisi 2-3 cümlelik Türkçe bir değerlendirme üretir; onay ve ret kararı her zaman yöneticiye aittir. Servise yalnızca izin türü, tarihler, gün sayısı, kalan izin hakkı, aynı departmanda o tarihlerde izinli kişi sayısı ve yıllık izinlerde personelin açıklaması gönderilir. Personelin ad, soyad, kullanıcı adı, e-posta ve şifre alanları gönderilmez; açıklama metninde geçen talep sahibine ait ad, e-posta ve uzun numaralar gizlenir, hastalık izinlerinde açıklama hiç gönderilmez. API anahtarı tanımlı değilse, internet yoksa ya da servis 15 saniye içinde cevap vermezse, aynı arayüzü uygulayan kural tabanlı yedek asistan devreye girer ve bu durum ekranda belirtilir. API anahtarı ayar dosyasında tutulur ve GitHub deposuna eklenmez.
+
+## Adım 7 - bilinen sorunlar
+
+Hata taraması geçici bir test veritabanında yapıldı; gerçek `perfac` veritabanına dokunulmadı. Aşağıdakiler bulundu ama düzeltilmedi.
+
+| Sorun | Ne oluyor | Durum |
+| --- | --- | --- |
+| Yavaş açılış | Giriş ekranı yaklaşık 12-13,5 saniyede geliyor | Süre MySQL'i beklemekle geçmiyor. Ölçümler, zamanın çoğunun .NET'in DevExpress ve EF Core kodunu açılışta derlemesine (JIT) gittiğini gösteriyor. En büyük parçalar: EF modeli yaklaşık 3 sn, tema yaklaşık 4 sn, giriş formu yaklaşık 3 sn. Migration ve başlangıç verisi kontrolü toplam yaklaşık 1-1,5 sn |
+| MySQL kapalıyken bekleme | Ekran, hata mesajından önce yaklaşık 3 saniye donuyor | Program çökmüyor (H2); bağlantı denemesi arayüzle aynı iş parçacığında yapılıyor |
+| MySQL kapalıyken onaylı işlemler | "Pasife al" gibi bir işlemde aynı hata iki kez çıkabilir: biri işlemden, biri listenin yenilenmesinden | Kod okunarak bulundu, ekranda denenmedi |
+| Çok ileri tarihli izin | 9999 gibi bir yıl için izin talebi kabul ediliyor | Üst sınır yeni bir iş kuralı gerektirir; `mimari.md`'de böyle bir kural yok |
+| Bitiş tarihi kendiliğinden ilerlemiyor | Başlangıç bitişten sonraya alınınca gün sayısı 0 görünüyor | Hatalı talep kaydedilmiyor; "Gönder"e basınca uyarı çıkıyor (İZ1) |
+| Türkçe harfli e-posta | `çağrı@ornek.com` geçerli sayılıyor | Çoğu e-posta servisi böyle adres vermez; kural eklenmedi |
+| Profilim ekranı | Yalnızca başlık var | Henüz yapılmadı |
+| DevExpress deneme sürümü | Test programında "About DevExpress" penceresi açıldı; tam derlemede DX1000 uyarısı çıkıyor | Kod hatası değil, lisans durumu. Deneme süresinin sunum gününü kapsadığı kontrol edilmeli |
+
+**Taramada denenmeyenler:** gerçek Gemini anahtarıyla AI özeti (yalnızca yedek asistan denendi), "Çıkış yap" ve pencereyi kapatma akışı, programın MySQL kapalıyken ya da `appsettings.json` olmadan ilk açılışı, evrakı dış programda açma ve indirme. Sağ tık menüsünün Türkçe yazıları eklendi ama ekranda kontrol edilmedi.
