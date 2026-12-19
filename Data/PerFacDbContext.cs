@@ -13,6 +13,7 @@ public class PerFacDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
     public DbSet<Document> Documents => Set<Document>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -74,6 +75,17 @@ public class PerFacDbContext : DbContext
                 .HasForeignKey(d => d.EmployeeId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne(d => d.LeaveRequest).WithOne(l => l.Document)
                 .HasForeignKey<Document>(d => d.LeaveRequestId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<AuditLog>(entity =>
+        {
+            entity.Property(l => l.Action).HasConversion<string>().HasMaxLength(30);
+            entity.Property(l => l.Target).HasMaxLength(AuditLog.MaxTargetLength);
+            entity.Property(l => l.Description).HasMaxLength(AuditLog.MaxDescriptionLength);
+            entity.HasIndex(l => l.OccurredAt); // Ekran her zaman tarih aralığıyla sorgular.
+
+            entity.HasOne(l => l.User).WithMany()
+                .HasForeignKey(l => l.UserId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

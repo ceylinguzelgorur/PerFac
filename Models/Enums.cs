@@ -28,3 +28,15 @@ public enum DocumentType
     Diploma,
     MedicalReport
 }
+
+/// <summary>Denetim kaydına yazılan işlem türleri.</summary>
+public enum AuditAction
+{
+    LeaveApproved,
+    LeaveRejected,
+    DocumentUploaded,
+    DocumentDeleted,
+    UserCreated,
+    UserDeactivated,
+    PasswordReset
+}
