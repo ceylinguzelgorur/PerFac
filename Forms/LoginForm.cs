@@ -44,6 +44,13 @@ public class LoginForm : AppForm
         LayoutControlItem buttonItem = layout.AddItem(string.Empty, loginButton);
         buttonItem.TextVisible = false;
         buttonItem.Padding = new DevExpress.XtraLayout.Utils.Padding(0, 0, 16, 2);
+        var forgotLink = new HyperlinkLabelControl { Text = "Şifremi unuttum" };
+        forgotLink.Click += (_, _) => XtraMessageBox.Show(this,
+            "Şifrenizi sıfırlamak için yöneticinize başvurun.", Ui.AppName, MessageBoxButtons.OK,
+            MessageBoxIcon.Information);
+        LayoutControlItem forgotItem = layout.AddItem(string.Empty, forgotLink);
+        forgotItem.TextVisible = false;
+        forgotItem.Padding = new DevExpress.XtraLayout.Utils.Padding(0, 0, 10, 2);
         var message = new LabelControl { AutoSizeMode = LabelAutoSizeMode.Vertical };
         layout.AddItem(string.Empty, message).TextVisible = false;
         layout.Root.AddItem(new EmptySpaceItem());
