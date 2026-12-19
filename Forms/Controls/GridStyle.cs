@@ -32,6 +32,23 @@ public static class GridStyle
         view.Appearance.HotTrackedRow.BackColor = AppTheme.HoverRow;
         view.Appearance.HeaderPanel.ForeColor = AppTheme.Accent;
         view.Appearance.HeaderPanel.FontStyleDelta = FontStyle.Bold;
+        view.Appearance.GroupRow.BackColor = AppTheme.Background;
+        view.CustomDrawEmptyForeground += (_, e) => DrawEmptyMessage(view, e);
+    }
+
+    /// <summary>Boş tabloda boş alan yerine nedenini yazar.</summary>
+    private static void DrawEmptyMessage(GridView view, CustomDrawEventArgs e)
+    {
+        if (view.DataRowCount > 0)
+            return;
+
+        bool isFiltered = view.DataSource is System.Collections.ICollection { Count: > 0 };
+        Rectangle area = e.Bounds;
+        area.Height = Math.Min(area.Height, view.RowHeight * 4);
+        TextRenderer.DrawText(e.Cache.Graphics, isFiltered ? "Aramaya uyan kayıt yok" : "Henüz kayıt yok",
+            e.Appearance.GetFont(), area, AppTheme.MutedText,
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        e.Handled = true;
     }
 
     /// <summary>Hücredeki yazıyı renkli bir rozet içinde gösterir.</summary>

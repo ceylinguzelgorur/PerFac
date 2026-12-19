@@ -98,13 +98,41 @@ public static class AppTheme
     /// <summary>Ekrandaki asıl işi yapan düğmeyi turuncu zeminle öne çıkarır.</summary>
     public static void MakePrimary(SimpleButton button)
     {
-        button.Appearance.BackColor = Accent;
-        button.Appearance.ForeColor = BadgeText;
-        button.AppearanceHovered.BackColor = AccentHover;
-        button.AppearanceHovered.ForeColor = BadgeText;
-        button.AppearancePressed.ForeColor = BadgeText;
         button.Appearance.FontStyleDelta = FontStyle.Bold;
-        button.ImageOptions.AllowGlyphSkinning = DefaultBoolean.True; // Simge de yazıyla aynı renkte olur.
+        button.AppearanceHovered.BackColor = AccentHover;
+        // Kapalı düğme de turuncu kalsaydı basılabilir sanılırdı.
+        void SetFill() => button.Appearance.BackColor = button.Enabled ? Accent : Highlight;
+        SetFill();
+        button.EnabledChanged += (_, _) => SetFill();
+
+        // WXI renkli düğmenin yazısını hep beyaz çizer; turuncunun üstünde okunsun diye simge ve yazı elle çizilir.
+        button.CustomDraw += (_, e) =>
+        {
+            e.DefaultDrawBackground();
+            DrawPrimaryContent(button, e.Graphics, e.Bounds);
+            e.Handled = true;
+        };
+    }
+
+    private static void DrawPrimaryContent(SimpleButton button, Graphics graphics, Rectangle bounds)
+    {
+        const TextFormatFlags flags = TextFormatFlags.Left | TextFormatFlags.VerticalCenter
+                                      | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis;
+        Color color = button.Enabled ? BadgeText : MutedText;
+        Font font = button.Appearance.GetFont();
+        int iconSize = button.ImageOptions.SvgImage == null ? 0 : button.LogicalToDeviceUnits(18);
+        int gap = iconSize == 0 ? 0 : button.LogicalToDeviceUnits(6);
+        int textWidth = Math.Min(bounds.Width - iconSize - gap,
+            TextRenderer.MeasureText(graphics, button.Text, font, bounds.Size, flags).Width);
+        int left = bounds.X + (bounds.Width - iconSize - gap - textWidth) / 2;
+
+        if (iconSize > 0)
+        {
+            using Bitmap icon = AppIcons.Render(button.ImageOptions.SvgImage, iconSize, color);
+            graphics.DrawImage(icon, left, bounds.Y + (bounds.Height - iconSize) / 2, iconSize, iconSize);
+        }
+        TextRenderer.DrawText(graphics, button.Text, font,
+            new Rectangle(left + iconSize + gap, bounds.Y, textWidth, bounds.Height), color, flags);
     }
 
     // Adlar WXI paletinin kendi renk adlarıdır; listede olmayan renk WXI'deki gibi kalır.
