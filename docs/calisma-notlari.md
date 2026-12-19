@@ -345,7 +345,64 @@ Hata taraması geçici bir test veritabanında yapıldı; gerçek `perfac` verit
 | Çok ileri tarihli izin | 9999 gibi bir yıl için izin talebi kabul ediliyor | Üst sınır yeni bir iş kuralı gerektirir; `mimari.md`'de böyle bir kural yok |
 | Bitiş tarihi kendiliğinden ilerlemiyor | Başlangıç bitişten sonraya alınınca gün sayısı 0 görünüyor | Hatalı talep kaydedilmiyor; "Gönder"e basınca uyarı çıkıyor (İZ1) |
 | Türkçe harfli e-posta | `çağrı@ornek.com` geçerli sayılıyor | Çoğu e-posta servisi böyle adres vermez; kural eklenmedi |
-| Profilim ekranı | Yalnızca başlık var | Henüz yapılmadı |
+| Profilim ekranı | Yalnızca başlık vardı | "Görünüm" adımında yapıldı |
 | DevExpress deneme sürümü | Test programında "About DevExpress" penceresi açıldı; tam derlemede DX1000 uyarısı çıkıyor | Kod hatası değil, lisans durumu. Deneme süresinin sunum gününü kapsadığı kontrol edilmeli |
 
 **Taramada denenmeyenler:** gerçek Gemini anahtarıyla AI özeti (yalnızca yedek asistan denendi), "Çıkış yap" ve pencereyi kapatma akışı, programın MySQL kapalıyken ya da `appsettings.json` olmadan ilk açılışı, evrakı dış programda açma ve indirme. Sağ tık menüsünün Türkçe yazıları eklendi ama ekranda kontrol edilmedi.
+
+## Görünüm
+
+Bu adımda iş kuralları ve veritabanı şeması değişmedi. Ekranların görünüşü yenilendi, ana sayfa panosu ile "Profilim" ekranı yapıldı. Servislere yalnızca iki salt okunur sorgu eklendi.
+
+### Hangi ekranda hangi DevExpress kontrolü var, neden
+
+| Ekran | Kontrol | Neden |
+| --- | --- | --- |
+| Bütün program | WXI teması + `SvgPalette` (`AppTheme`) | Renkler tek sınıfta durur; renk değişince bütün ekranlar değişir |
+| Giriş | `CardPanel` (kendi sınıfımız, `XtraUserControl`) | Yuvarlak köşeli ve gölgeli kart; panoda ve profilde de aynı sınıf kullanılır |
+| Ana pencere | `AccordionControl`, `HamburgerMenu` görünümü | Menü simge şeridine daralır. Hangi rolün hangi ekranı gördüğü eskisi gibi `OpenScreen`'de denetlenir |
+| Ana sayfa | `TileControl` | Sayı kartları; karta basınca ilgili ekran açılır |
+| Ana sayfa (Admin) | `ChartControl`, halka grafik | Kimin ne kadar yıllık izni kaldığını gösterir. Dilimde ad ve gün yazar |
+| Ana sayfa ve Profilim (Personel) | `ProgressBarControl` (`LeaveUsageCard`) | Tek kişinin izin kullanımı için grafik gerekmez |
+| Listeler | `GridControl` + `GridFormatRule` | "Durum" hücresi renklenir. Renge ek olarak durum yazıyla da görünür |
+| Listeler | `SearchControl` | Arama kutusu önceden vardı, korundu |
+| Listeler | `RepositoryItemMemoEdit` + `RowAutoHeight` | Uzun adlar kesilmez, alt satıra geçer |
+| Profilim | `PersonCard`, `RecentLeavesCard`, `StatusBadge` | Kişi bilgileri ve son 5 izin talebi; hepsi salt okunur |
+
+### Yetki nerede denetleniyor
+
+| Metot | Kim çağırabilir | Ne döner |
+| --- | --- | --- |
+| `LeaveService.GetAllBalances` | Yalnızca Admin (`AdminGuard`) | Aktif personelin kalan yıllık izni |
+| `ProfileService.GetOwn` | Yalnızca personel (`EmployeeGuard`) | Çağıranın kendi kaydı. Metot başka bir Id almaz, yani başkasının kaydı istenemez |
+
+### Bilmen gereken kararlar
+
+- **Grafikte en çok 8 dilim var.** Daha kalabalıksa ilk 7 kişi ve "Diğer (n kişi)" gösterilir; çok dilimde renkler ayırt edilemez. Renkler, renk körlüğü için hazırlanmış bir denetim betiğiyle seçildi.
+- **İzni 0 gün kalan kişi dilim olamaz.** Bu kişiler grafiğin altında "İzin hakkı kalmayanlar" satırında yazar.
+- **Pencerenin en küçük boyu 900x560 oldu** (önceden 800x500). Daha küçük pencerede pano sığmıyor.
+- **`DevExpress.Win.Charts` paketi eklendi.** Grafik için gerekli; sürümü diğer DevExpress paketiyle aynı.
+
+### Karşılaşılan sorunlar
+
+| Sorun | Neden | Çözüm |
+| --- | --- | --- |
+| Düğme kenarları siyah çıktı | Paletin boş renkleri de kopyalanıyordu | Boş renkler atlandı |
+| Grafik paketi eklenince proje derlenmedi | Paket WPF'i de açıyor; `System.IO` ve `System.Net.Http` artık kendiliğinden eklenmiyor | İkisi `PerFac.csproj`'a `Using` olarak yazıldı |
+| Kartlar ilk anda görünmedi | `TileControl` açılış animasyonu | Animasyon kapatıldı |
+| Küçük pencerede kaydırma çubuğu çıkmadı | `AutoScrollMinSize` ekran ölçeğine göre büyümüyor (%125) | `LogicalToDeviceUnits` kullanıldı |
+| "Personel ekle" penceresinde "Vazgeç" kesildi | Yeni yazı tipi daha yüksek | Pencere 40 piksel uzatıldı |
+
+Bilinen küçük eksik: pencere en dar hâldeyken çok uzun bir adın grafikteki gün sayısı kesilebilir. Fare dilimin üstüne gelince tam yazı görünür.
+
+### Kullanılan yapay zekâ araçları
+
+- **dx-winforms skill'leri:** `accordion`, `charts`, `data-grid`.
+- **dxdocs MCP sunucusu:** tema renkleri, `TileControl` ve halka grafik belgeleri. Özel palet (`SvgPalette`) için arama sonuç vermedi; bu kısım çalıştırılıp denenerek doğrulandı.
+- **dataviz skill'i:** grafik renklerinin denetimi.
+
+### Nasıl denendi
+
+Denemeler geçici bir MySQL veritabanında, başlangıç kullanıcılarıyla yapıldı; gerçek `perfac` veritabanına dokunulmadı. Ekran görüntüleri bir yardımcı programla alındı. Yetki retleri, karta basınca ekran açılması ve onay akışı aynı programla denendi. `PerFac.exe` bu veritabanıyla giriş ekranına kadar açıldı.
+
+**Denenmeyenler:** giriş formuna elle yazarak girmek, farenin üstüne gelince çıkan renkler, gerçek Gemini cevabı, %125 dışındaki ekran ölçekleri.
