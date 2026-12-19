@@ -44,7 +44,7 @@ public class WelcomeControl : XtraUserControl
         _tiles.Groups.Add(_group);
         // Küçük pencerede grafik ezilmek yerine ekran kaydırılır.
         AutoScroll = true;
-        AutoScrollMinSize = new Size(0, 620);
+        AutoScrollMinSize = new Size(0, LogicalToDeviceUnits(620));
 
         // Dock sırası: son eklenen en üste yerleşir.
         Controls.Add(_body);

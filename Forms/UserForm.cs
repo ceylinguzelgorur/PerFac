@@ -22,7 +22,7 @@ public class UserForm : EditForm
 
     /// <param name="user">Düzenlenecek kullanıcı; yeni kayıt için null.</param>
     public UserForm(IUserService userService, User caller, User? user, List<Department> departments)
-        : base(user == null ? "Personel ekle" : "Personeli düzenle", new Size(480, 400))
+        : base(user == null ? "Personel ekle" : "Personeli düzenle", new Size(480, 440))
     {
         _userService = userService;
         _caller = caller;

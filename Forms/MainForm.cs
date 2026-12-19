@@ -19,13 +19,15 @@ public class MainForm : AppForm
     private readonly ILeaveService _leaveService;
     private readonly IDocumentService _documentService;
     private readonly ILeaveSummaryService _summaryService;
+    private readonly IProfileService _profileService;
     private readonly User _user;
     private readonly AccordionControl _menu = new();
     private readonly PanelControl _content = new();
     private readonly Bitmap _avatar;
 
     public MainForm(IAuthService authService, IUserService userService, IDepartmentService departmentService,
-        ILeaveService leaveService, IDocumentService documentService, ILeaveSummaryService summaryService, User user)
+        ILeaveService leaveService, IDocumentService documentService, ILeaveSummaryService summaryService,
+        IProfileService profileService, User user)
     {
         _authService = authService;
         _userService = userService;
@@ -33,6 +35,7 @@ public class MainForm : AppForm
         _leaveService = leaveService;
         _documentService = documentService;
         _summaryService = summaryService;
+        _profileService = profileService;
         _user = user;
         _avatar = Avatars.Create(user, 80); // Yüksek ekran ölçeğinde de net kalsın diye büyük çizilir.
 
@@ -126,7 +129,7 @@ public class MainForm : AppForm
         });
     }
 
-    /// <summary>Panodaki karta basılınca menüdeki aynı ekran açılır; yetki kontrolü OpenScreen'dedir.</summary>
+    /// <summary>Panodaki ya da profildeki karta basılınca menüdeki aynı ekran açılır; yetki kontrolü OpenScreen'dedir.</summary>
     private void OpenFromCard(AppScreen screen)
     {
         AccordionControlElement? element = _menu.Elements.FirstOrDefault(e => screen.Equals(e.Tag));
@@ -146,7 +149,6 @@ public class MainForm : AppForm
         _content.Controls.Add(control);
     }
 
-    // Henüz yapılmayan ekran (Profilim) boş yer tutucuyla açılır.
     private Control CreateScreen(AppScreen screen) => screen switch
     {
         AppScreen.Employees => new UsersControl(_userService, _departmentService, _user),
@@ -156,7 +158,8 @@ public class MainForm : AppForm
         AppScreen.Documents => new DocumentsControl(_documentService, _userService, _user),
         AppScreen.MyLeaves => new MyLeavesControl(_leaveService, _user),
         AppScreen.MyDocuments => new MyDocumentsControl(_documentService, _user),
-        _ => new EmptyScreenControl(GetTitle(screen))
+        AppScreen.MyProfile => new ProfileControl(_profileService, _user, OpenFromCard),
+        _ => throw new ArgumentOutOfRangeException(nameof(screen))
     };
 
     private static string GetTitle(AppScreen screen) => screen switch
