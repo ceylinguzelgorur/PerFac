@@ -19,14 +19,14 @@ public class LoginForm : AppForm
         _authService = authService;
 
         Text = "PerFac - Giriş";
-        ClientSize = new Size(480, 530);
+        ClientSize = new Size(820, 480);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
 
         _password.Properties.UseSystemPasswordChar = true;
 
-        var loginButton = new SimpleButton { Text = "Giriş yap", MinimumSize = new Size(0, 40) };
+        var loginButton = new SimpleButton { Text = "Giriş", MinimumSize = new Size(0, 40) };
         Ui.SetIcon(loginButton, AppIcons.Login);
         AppTheme.MakePrimary(loginButton);
         loginButton.Click += (_, _) => Login();
@@ -38,33 +38,31 @@ public class LoginForm : AppForm
             AllowCustomization = false,
             BackColor = AppTheme.Card
         };
+        layout.Root.Padding = new DevExpress.XtraLayout.Utils.Padding(0); // Kutular başlıkla aynı hizada başlasın.
         AddField(layout, "Kullanıcı adı", _username);
         AddField(layout, "Şifre", _password);
         LayoutControlItem buttonItem = layout.AddItem(string.Empty, loginButton);
         buttonItem.TextVisible = false;
-        buttonItem.Padding = new DevExpress.XtraLayout.Utils.Padding(2, 2, 16, 2);
+        buttonItem.Padding = new DevExpress.XtraLayout.Utils.Padding(0, 0, 16, 2);
         var message = new LabelControl { AutoSizeMode = LabelAutoSizeMode.Vertical };
         layout.AddItem(string.Empty, message).TextVisible = false;
         layout.Root.AddItem(new EmptySpaceItem());
 
-        // Kart pencerenin ortasındadır. Dock sırası: son eklenen en üste yerleşir.
-        var card = new CardPanel { Bounds = new Rectangle(50, 36, 380, 450), Padding = new Padding(24, 24, 24, 16) };
-        card.Controls.Add(layout);
-        LabelControl subtitle = Ui.CreateText("Personel, izin ve evrak yönetimi", 0, 34, AppTheme.MutedText);
-        LabelControl title = Ui.CreateText(Ui.AppName, 14, 48, AppTheme.Accent);
-        subtitle.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
-        title.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
-        card.Controls.Add(subtitle);
-        card.Controls.Add(title);
-        card.Controls.Add(new SvgImageBox
+        // Solda form, sağda tanıtım alanı. Dock sırası: son eklenen en üste yerleşir.
+        var formSide = new Panel
         {
-            Dock = DockStyle.Top,
-            Height = 64,
-            SvgImage = AppIcons.Employees,
-            SizeMode = SvgImageSizeMode.Zoom,
-            BackColor = AppTheme.Card
-        });
-        Controls.Add(card);
+            Dock = DockStyle.Left,
+            Width = 390,
+            BackColor = AppTheme.Card,
+            Padding = new Padding(36, 56, 36, 16)
+        };
+        formSide.Controls.Add(layout);
+        LabelControl subtitle = Ui.CreateText("Devam etmek için giriş yapın.", 0, 44, AppTheme.MutedText);
+        subtitle.Appearance.TextOptions.VAlignment = VertAlignment.Top;
+        formSide.Controls.Add(subtitle);
+        formSide.Controls.Add(Ui.CreateText(Ui.AppName, 16, 56, AppTheme.Accent));
+        Controls.Add(new BrandPanel { Dock = DockStyle.Fill });
+        Controls.Add(formSide);
 
         _rules = new FormRules(message, " ");
         _rules.Require(_username, "Kullanıcı adını girin.");
@@ -87,7 +85,7 @@ public class LoginForm : AppForm
     {
         LayoutControlItem item = layout.AddItem(caption, editor);
         item.TextLocation = Locations.Top;
-        item.Padding = new DevExpress.XtraLayout.Utils.Padding(2, 2, 6, 6);
+        item.Padding = new DevExpress.XtraLayout.Utils.Padding(0, 0, 6, 6);
         editor.MinimumSize = new Size(0, 34);
     }
 
