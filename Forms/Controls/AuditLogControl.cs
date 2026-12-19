@@ -25,11 +25,12 @@ public class AuditLogControl : RecordListControl<AuditLog>
         _userService = userService;
         _caller = caller;
 
-        AddColumn(nameof(AuditLog.OccurredAt), "Zaman", 115);
-        AddWrappingColumn($"{nameof(AuditLog.User)}.{nameof(User.FullName)}", "Yapan", 130);
-        AddColumn(nameof(AuditLog.Action), "İşlem", 110);
-        AddWrappingColumn(nameof(AuditLog.Target), "Kime", 170);
-        AddWrappingColumn(nameof(AuditLog.Description), "Açıklama", 270);
+        AddColumn(nameof(AuditLog.OccurredAt), "Zaman", 126).OptionsColumn.FixedWidth = true; // Saat kesilmesin.
+        AddWrappingColumn($"{nameof(AuditLog.User)}.{nameof(User.FullName)}", "Yapan", 120);
+        AddBadge(AddColumn(nameof(AuditLog.Action), "İşlem", 140),
+            value => value is AuditAction action ? AppTheme.GetAuditColor(action) : null);
+        AddWrappingColumn(nameof(AuditLog.Target), "Kime", 180);
+        AddWrappingColumn(nameof(AuditLog.Description), "Açıklama", 240);
 
         AddToToolbar(_from);
         AddToToolbar(_to);
@@ -55,6 +56,10 @@ public class AuditLogControl : RecordListControl<AuditLog>
         DateTime date => date.ToString("dd.MM.yyyy HH:mm"),
         _ => null
     };
+
+    /// <summary>Satır, işlemin renginden hafif bir iz taşır; asıl anlamı rozetteki yazı verir.</summary>
+    protected override Color? GetRowColor(AuditLog record) =>
+        AppTheme.BlendWithCard(AppTheme.GetAuditColor(record.Action), 0.09);
 
     protected override void FillFilters()
     {

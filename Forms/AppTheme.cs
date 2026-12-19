@@ -95,6 +95,23 @@ public static class AppTheme
         _ => Neutral
     };
 
+    /// <summary>Denetim kaydındaki işlemin rengi: onay ve ekleme yeşil, ret ve silme kırmızı.</summary>
+    public static Color GetAuditColor(AuditAction action) => action switch
+    {
+        AuditAction.LeaveApproved or AuditAction.UserCreated => Success,
+        AuditAction.LeaveRejected or AuditAction.DocumentDeleted => Danger,
+        AuditAction.PasswordReset => Warning,
+        AuditAction.DocumentUploaded => ChartGray,
+        _ => Neutral
+    };
+
+    /// <summary>Panel rengine, verilen renkten istenen oranda (0-1) karıştırır.</summary>
+    public static Color BlendWithCard(Color color, double ratio)
+    {
+        int Mix(byte from, byte to) => (int)Math.Round(from + (to - from) * ratio);
+        return Color.FromArgb(Mix(Card.R, color.R), Mix(Card.G, color.G), Mix(Card.B, color.B));
+    }
+
     /// <summary>Ekrandaki asıl işi yapan düğmeyi turuncu zeminle öne çıkarır.</summary>
     public static void MakePrimary(SimpleButton button)
     {

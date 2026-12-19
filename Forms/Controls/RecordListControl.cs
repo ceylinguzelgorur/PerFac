@@ -231,6 +231,9 @@ public abstract class RecordListControl<T> : ScreenControl where T : class
     {
     }
 
+    /// <summary>Satırın zemin rengi; null dönerse tablonun kendi rengi kalır. Seçili satır her zaman seçili görünür.</summary>
+    protected virtual Color? GetRowColor(T record) => null;
+
     /// <summary>Seçili satır veya liste değişince düğmeleri seçime göre açıp kapatmak için.</summary>
     protected virtual void UpdateButtons()
     {
@@ -273,6 +276,15 @@ public abstract class RecordListControl<T> : ScreenControl where T : class
 
         _view.CustomColumnDisplayText += (_, e) =>
             e.DisplayText = GetDisplayText(e.Value) ?? e.DisplayText;
+        _view.RowStyle += (_, e) =>
+        {
+            if ((e.State & (GridRowCellState.Focused | GridRowCellState.Selected)) != 0
+                || _view.GetRow(e.RowHandle) is not T record || GetRowColor(record) is not { } color)
+                return;
+
+            e.Appearance.BackColor = color;
+            e.HighPriority = true; // Çift satırların kendi rengi bunu ezmesin.
+        };
         _view.RowCellStyle += (_, e) =>
         {
             if (_view.GetRow(e.RowHandle) is T record)
