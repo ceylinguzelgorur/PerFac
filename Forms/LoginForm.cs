@@ -49,8 +49,12 @@ public class LoginForm : AppForm
         // Kart pencerenin ortasındadır. Dock sırası: son eklenen en üste yerleşir.
         var card = new CardPanel { Bounds = new Rectangle(50, 36, 380, 420), Padding = new Padding(24, 24, 24, 16) };
         card.Controls.Add(layout);
-        card.Controls.Add(CreateText("Personel, izin ve evrak yönetimi", 0, 34, AppTheme.MutedText));
-        card.Controls.Add(CreateText(Ui.AppName, 14, 48, AppTheme.AccentDark));
+        LabelControl subtitle = Ui.CreateText("Personel, izin ve evrak yönetimi", 0, 34, AppTheme.MutedText);
+        LabelControl title = Ui.CreateText(Ui.AppName, 14, 48, AppTheme.AccentDark);
+        subtitle.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
+        title.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
+        card.Controls.Add(subtitle);
+        card.Controls.Add(title);
         card.Controls.Add(new SvgImageBox
         {
             Dock = DockStyle.Top,
@@ -84,21 +88,6 @@ public class LoginForm : AppForm
         item.Padding = new DevExpress.XtraLayout.Utils.Padding(2, 2, 6, 6);
         editor.MinimumSize = new Size(0, 34);
     }
-
-    private static LabelControl CreateText(string text, int fontSizeDelta, int height, Color color) => new()
-    {
-        Text = text,
-        Dock = DockStyle.Top,
-        AutoSizeMode = LabelAutoSizeMode.None,
-        Height = height,
-        Appearance =
-        {
-            FontSizeDelta = fontSizeDelta,
-            FontStyleDelta = fontSizeDelta > 0 ? FontStyle.Bold : FontStyle.Regular,
-            ForeColor = color,
-            TextOptions = { HAlignment = HorzAlignment.Center }
-        }
-    };
 
     private void Login()
     {

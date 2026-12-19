@@ -68,6 +68,20 @@ public class LeaveService : ILeaveService
     public void Reject(User caller, int requestId, string comment) =>
         Decide(caller, requestId, (request, admin) => request.Reject(admin, comment));
 
+    public List<EmployeeBalance> GetAllBalances(User caller, int year)
+    {
+        AdminGuard.EnsureAdmin(_users, caller);
+
+        // Talepler tek sorguda okunur ve kişiye göre ayrılır; kalan günü İZ6'nın ortak hesabı bulur.
+        ILookup<int, LeaveRequest> requests = _leaveRequests.GetByYear(year).ToLookup(l => l.EmployeeId);
+        return _users.GetAllWithDepartment()
+            .OfType<Employee>()
+            .Where(e => e.IsActive)
+            .Select(e => new EmployeeBalance(e, LeaveBalance.Calculate(e, requests[e.Id].ToList(), year)))
+            .OrderByDescending(b => b.Balance.RemainingDays)
+            .ToList();
+    }
+
     public int CountPending(User caller)
     {
         AdminGuard.EnsureAdmin(_users, caller);

@@ -80,6 +80,23 @@ public static class Ui
         _ => throw new ArgumentOutOfRangeException(nameof(type))
     };
 
+    /// <summary>Kart ve pano yazısı: bir kenara yaslanır, sığmayan metin "..." ile biter; büyütülen yazı kalındır.</summary>
+    public static LabelControl CreateText(string text, int fontSizeDelta, int height, Color color,
+        DockStyle dock = DockStyle.Top) => new()
+    {
+        Text = text,
+        Dock = dock,
+        AutoSizeMode = LabelAutoSizeMode.None,
+        AutoEllipsis = true,
+        Height = height,
+        Appearance =
+        {
+            FontSizeDelta = fontSizeDelta,
+            FontStyleDelta = fontSizeDelta > 0 ? FontStyle.Bold : FontStyle.Regular,
+            ForeColor = color
+        }
+    };
+
     public static void SetIcon(SimpleButton button, SvgImage icon)
     {
         button.ImageOptions.SvgImage = icon;

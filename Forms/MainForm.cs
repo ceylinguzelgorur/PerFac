@@ -38,7 +38,7 @@ public class MainForm : AppForm
 
         Text = Ui.AppName;
         ClientSize = new Size(1100, 700);
-        MinimumSize = new Size(800, 500);
+        MinimumSize = new Size(900, 560);
         StartPosition = FormStartPosition.CenterScreen;
 
         _content.Dock = DockStyle.Fill;
@@ -80,8 +80,8 @@ public class MainForm : AppForm
         _menu.ScrollBarMode = ScrollBarMode.Auto;
         _menu.AllowItemSelection = true;
         _menu.BackColor = AppTheme.Card;
-        _menu.Appearance.Item.Normal.Font = WindowsFormsSettings.DefaultFont;
-        _menu.Appearance.Item.Hovered.Font = WindowsFormsSettings.DefaultFont;
+        _menu.Appearance.Item.Normal.FontSizeDelta = 1;
+        _menu.Appearance.Item.Hovered.FontSizeDelta = 1;
         _menu.Appearance.Item.Hovered.BackColor = AppTheme.Background;
         _menu.Appearance.Item.Pressed.BackColor = AppTheme.Highlight;
         _menu.Appearance.Item.Pressed.ForeColor = AppTheme.AccentDark;
@@ -115,7 +115,7 @@ public class MainForm : AppForm
         // Karşılama paneli herkese açıktır, bu yüzden AppScreen listesinde yer almaz.
         if (element.Tag is not AppScreen screen)
         {
-            ShowControl(new WelcomeControl(_userService, _departmentService, _leaveService, _user));
+            ShowControl(new WelcomeControl(_userService, _departmentService, _leaveService, _user, OpenFromCard));
             return;
         }
 
@@ -124,6 +124,17 @@ public class MainForm : AppForm
             _authService.EnsureCanOpen(_user, screen);
             ShowControl(CreateScreen(screen));
         });
+    }
+
+    /// <summary>Panodaki karta basılınca menüdeki aynı ekran açılır; yetki kontrolü OpenScreen'dedir.</summary>
+    private void OpenFromCard(AppScreen screen)
+    {
+        AccordionControlElement? element = _menu.Elements.FirstOrDefault(e => screen.Equals(e.Tag));
+        if (element == null)
+            return;
+
+        _menu.SelectedElement = element;
+        OpenScreen(element);
     }
 
     private void ShowControl(Control control)

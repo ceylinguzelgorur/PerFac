@@ -13,11 +13,18 @@
     <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
     <PackageReference Include="DevExpress.Images" Version="26.1.7" />
     <PackageReference Include="DevExpress.Win" Version="26.1.7" />
+    <PackageReference Include="DevExpress.Win.Charts" Version="26.1.7" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.13">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="8.0.1" />
     <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="8.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Grafik paketi WPF'i açtığı için SDK bu iki örtük using'i kaldırır; burada geri eklenir. -->
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
   </ItemGroup>
 
   <ItemGroup>

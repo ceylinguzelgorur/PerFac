@@ -16,6 +16,11 @@ public class LeaveRepository : Repository<LeaveRequest>, ILeaveRepository
             .OrderByDescending(l => l.StartDate).ThenByDescending(l => l.Id)
             .ToList());
 
+    public List<LeaveRequest> GetByYear(int year) => DatabaseErrors.Run(() =>
+        Context.LeaveRequests.AsNoTracking()
+            .Where(l => l.StartDate.Year == year)
+            .ToList());
+
     public List<LeaveRequest> GetPending() => DatabaseErrors.Run(() =>
         Context.LeaveRequests.AsNoTracking()
             .Include(l => l.Employee)

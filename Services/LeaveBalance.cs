@@ -18,3 +18,6 @@ public record LeaveBalance(int Year, int TotalDays, int UsedDays)
         return new LeaveBalance(year, employee.AnnualLeaveDays, usedDays);
     }
 }
+
+/// <summary>Bir personel ve o yılki izin özeti; Admin panosundaki grafik için.</summary>
+public record EmployeeBalance(Employee Employee, LeaveBalance Balance);

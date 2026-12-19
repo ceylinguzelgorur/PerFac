@@ -30,6 +30,9 @@ public interface ILeaveService
     /// <summary>Admin: bekleyen talebi reddeder; gerekçe zorunludur (İZ8, İZ9).</summary>
     void Reject(User caller, int requestId, string comment);
 
+    /// <summary>Admin: aktif personelin o yılki izin özetleri; kalan günü çok olan üstte.</summary>
+    List<EmployeeBalance> GetAllBalances(User caller, int year);
+
     /// <summary>Admin: bekleyen bütün taleplerin sayısı.</summary>
     int CountPending(User caller);
 }
