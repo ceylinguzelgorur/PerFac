@@ -2,6 +2,7 @@ using DevExpress.Utils;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
+using DevExpress.XtraGrid.Views.Grid.ViewInfo;
 using PerFac.Models;
 
 namespace PerFac.Forms.Controls;
@@ -25,17 +26,17 @@ public static class GridStyle
         view.OptionsView.EnableAppearanceEvenRow = true;
         view.OptionsSelection.EnableAppearanceHotTrackedRow = DefaultBoolean.True;
         view.RowHeight = 34;
+        view.Appearance.Row.BackColor = AppTheme.Card;
+        view.Appearance.Empty.BackColor = AppTheme.Card;
         view.Appearance.EvenRow.BackColor = AppTheme.EvenRow;
-        view.Appearance.HotTrackedRow.BackColor = AppTheme.Background;
+        view.Appearance.HotTrackedRow.BackColor = AppTheme.HoverRow;
         view.Appearance.HeaderPanel.ForeColor = AppTheme.Accent;
         view.Appearance.HeaderPanel.FontStyleDelta = FontStyle.Bold;
     }
 
     /// <summary>Hücredeki yazıyı renkli bir rozet içinde gösterir.</summary>
     /// <param name="getFill">Değere göre rozetin rengi; null dönerse hücre olduğu gibi kalır.</param>
-    /// <param name="textColor">Yazı rengi; verilmezse koyu yazılır.</param>
-    public static void AddBadge(GridView view, GridColumn column, Func<object?, Color?> getFill,
-        Color? textColor = null)
+    public static void AddBadge(GridView view, GridColumn column, Func<object?, Color?> getFill)
     {
         column.AppearanceCell.TextOptions.HAlignment = HorzAlignment.Center;
         column.AppearanceHeader.TextOptions.HAlignment = HorzAlignment.Center;
@@ -46,9 +47,29 @@ public static class GridStyle
                 return;
 
             e.Appearance.FillRectangle(e.Cache, e.Bounds); // Satırın kendi zemini (seçili, üstüne gelinmiş...)
-            Badge.Draw(e.Cache.Graphics, e.Bounds, e.DisplayText, fill,
-                textColor ?? AppTheme.BadgeText, e.Appearance.GetFont());
+            Badge.Draw(e.Cache.Graphics, e.Bounds, e.DisplayText, fill, e.Appearance.GetFont());
             e.Handled = true;
+        };
+    }
+
+    /// <summary>Sütundaki yazıyı her satırda aynı işi yapan turuncu bir düğme gibi gösterir.</summary>
+    /// <param name="isAvailable">Satır numarasını alır; düğmenin olmadığı satırda false döner.</param>
+    public static void AddButton(GridView view, GridColumn column, Predicate<int> isAvailable, Action<int> onClick)
+    {
+        column.OptionsColumn.FixedWidth = true;
+        column.OptionsColumn.AllowSort = DefaultBoolean.False;
+        AddBadge(view, column, value => value is string ? AppTheme.Accent : null);
+        // Düğme hücreye çizilmiş bir resimdir; tıklamayı hücrenin kendisi dinler.
+        view.RowCellClick += (_, e) =>
+        {
+            if (e.Column == column && e.Button == MouseButtons.Left && e.Clicks == 1 && isAvailable(e.RowHandle))
+                onClick(e.RowHandle);
+        };
+        view.MouseMove += (_, e) =>
+        {
+            GridHitInfo hit = view.CalcHitInfo(e.Location);
+            bool isOverButton = hit.InDataRow && hit.Column == column && isAvailable(hit.RowHandle);
+            view.GridControl.Cursor = isOverButton ? Cursors.Hand : Cursors.Default;
         };
     }
 

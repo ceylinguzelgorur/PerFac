@@ -8,12 +8,14 @@ namespace PerFac.Forms.Controls;
 /// <summary>Admin panosundaki dairesel grafik: her dilim bir personel, büyüklüğü kalan yıllık izin günüdür.</summary>
 public class BalanceChartCard : CardPanel
 {
+    private const int MaxNameLength = 18;
+
     private static readonly DXFont LabelFont = new("Segoe UI", 9.5F);
 
     public BalanceChartCard(List<EmployeeBalance> balances, int year)
     {
         Dock = DockStyle.Fill;
-        Padding = new Padding(24, 16, 24, 16);
+        Padding = new Padding(20, 14, 20, 14);
 
         // Hakkı biten kişinin dilimi olmaz; adı grafiğin altında yazılır.
         List<EmployeeBalance> remaining = balances.Where(b => b.Balance.RemainingDays > 0).ToList();
@@ -22,13 +24,11 @@ public class BalanceChartCard : CardPanel
 
         Controls.Add(remaining.Count > 0
             ? CreateChart(remaining)
-            : Ui.CreateText("Gösterilecek kalan izin yok.", 0, 32, AppTheme.MutedText));
+            : Ui.CreateText("Henüz kayıt yok. Kalan izin günleri burada görünür.", 0, 32, AppTheme.MutedText));
         if (finished.Count > 0)
             Controls.Add(Ui.CreateText($"İzin hakkı kalmayanlar: {string.Join(", ", finished)}", 0, 28,
                 AppTheme.MutedText, DockStyle.Bottom));
-        Controls.Add(Ui.CreateText("Büyük dilim, izninin çoğunu henüz kullanmamış personeli gösterir.", 0, 26,
-            AppTheme.MutedText));
-        Controls.Add(Ui.CreateText($"{year} kalan yıllık izin günleri", 2, 32, AppTheme.Text));
+        Controls.Add(Ui.CreateText($"{year} kalan yıllık izin günleri", 2, 36, AppTheme.Heading));
     }
 
     private static ChartControl CreateChart(List<EmployeeBalance> balances)
@@ -44,22 +44,14 @@ public class BalanceChartCard : CardPanel
             AddPoint(series, $"Diğer ({balances.Count - shown} kişi)",
                 balances.Skip(shown).Sum(b => b.Balance.RemainingDays), AppTheme.Neutral);
 
-        series.LabelsVisibility = DefaultBoolean.True;
+        series.LabelsVisibility = DefaultBoolean.False; // Ad ve gün, yandaki açıklamada yazılı.
         series.ToolTipPointPattern = "{A}: {V} gün";
-        var label = (DoughnutSeriesLabel)series.Label;
-        label.Position = PieSeriesLabelPosition.TwoColumns;
-        label.TextPattern = "{A}: {V} gün";
-        label.ResolveOverlappingMode = ResolveOverlappingMode.Default;
-        label.DXFont = LabelFont;
-        label.BackColor = AppTheme.Card;
-        label.TextColor = AppTheme.Text; // Yazı koyu kalır; dilimin rengini bağlantı çizgisi taşır.
-        label.Border.Visibility = DefaultBoolean.False;
+        series.LegendTextPattern = "{V} gün · {HINT}"; // Kısaltılmış ad; tamamı ipucunda.
 
         var view = (DoughnutSeriesView)series.View;
         view.HoleRadiusPercent = 62;
-        view.MinAllowedSizePercentage = 85; // Etiketler daireyi küçültmesin.
         view.Border.Visibility = DefaultBoolean.True;
-        view.Border.Color = AppTheme.Card; // Dilimlerin arasında ince beyaz boşluk
+        view.Border.Color = AppTheme.Card; // Dilimlerin arasında ince koyu boşluk
         view.Border.Thickness = 2;
         view.TotalLabel.Visible = true;
         view.TotalLabel.TextPattern = "Toplam\n{TV} gün";
@@ -68,15 +60,26 @@ public class BalanceChartCard : CardPanel
         var chart = new ChartControl
         {
             Dock = DockStyle.Fill,
-            BackColor = AppTheme.Card,
+            BackColor = Color.Transparent,
+            AutoLayout = false, // Dar kartta da adların listesi gizlenmesin.
             BorderOptions = { Visibility = DefaultBoolean.False },
             ToolTipEnabled = DefaultBoolean.True
         };
         chart.Series.Add(series);
-        chart.Legend.Visibility = DefaultBoolean.False; // Adlar dilimin yanında yazılı.
+        chart.Legend.AlignmentHorizontal = LegendAlignmentHorizontal.RightOutside;
+        chart.Legend.AlignmentVertical = LegendAlignmentVertical.Center;
+        chart.Legend.MaxHorizontalPercentage = 58;
+        chart.Legend.BackColor = Color.Transparent;
+        chart.Legend.Border.Visibility = DefaultBoolean.False;
+        chart.Legend.TextColor = AppTheme.Text;
+        chart.Legend.DXFont = LabelFont;
         return chart;
     }
 
     private static void AddPoint(Series series, string name, int days, Color color) =>
-        series.Points.Add(new SeriesPoint(name, days) { Color = color });
+        series.Points.Add(new SeriesPoint(name, days)
+        {
+            Color = color,
+            ToolTipHint = name.Length > MaxNameLength ? $"{name[..(MaxNameLength - 1)].TrimEnd()}…" : name
+        });
 }

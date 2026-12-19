@@ -8,7 +8,6 @@ using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
-using DevExpress.XtraGrid.Views.Grid.ViewInfo;
 using PerFac.Models;
 
 namespace PerFac.Forms.Controls;
@@ -38,7 +37,7 @@ public abstract class RecordListControl<T> : ScreenControl where T : class
         _grid.MainView = _view;
         PrepareView();
 
-        // Tablo, açık zeminde beyaz bir kart gibi dursun diye kenar boşluğu bırakılır.
+        // Tablo, arka planın üstünde ayrı bir kart gibi dursun diye kenar boşluğu bırakılır.
         var frame = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 8, 16, 16) };
         frame.Controls.Add(_grid);
         Controls.Add(frame);
@@ -128,23 +127,9 @@ public abstract class RecordListControl<T> : ScreenControl where T : class
     {
         GridColumn column = AddCalculatedColumn(text, " ", width, typeof(string),
             record => isAvailable(record) ? text : null);
-        column.OptionsColumn.FixedWidth = true;
-        column.OptionsColumn.AllowSort = DefaultBoolean.False;
-        GridStyle.AddBadge(_view, column, value => value is string ? AppTheme.Accent : null, Color.White);
-        // Düğme hücreye çizilmiş bir resimdir; tıklamayı hücrenin kendisi dinler.
-        _view.RowCellClick += (_, e) =>
-        {
-            if (e.Column == column && e.Button == MouseButtons.Left && e.Clicks == 1
-                && _view.GetRow(e.RowHandle) is T record && isAvailable(record))
-                onClick(record);
-        };
-        _view.MouseMove += (_, e) =>
-        {
-            GridHitInfo hit = _view.CalcHitInfo(e.Location);
-            bool isOverButton = hit.InDataRow && hit.Column == column
-                                && _view.GetRow(hit.RowHandle) is T record && isAvailable(record);
-            _grid.Cursor = isOverButton ? Cursors.Hand : Cursors.Default;
-        };
+        GridStyle.AddButton(_view, column,
+            handle => _view.GetRow(handle) is T record && isAvailable(record),
+            handle => onClick((T)_view.GetRow(handle)));
     }
 
     /// <summary>Satırları bu sütuna göre açılır kapanır gruplara ayırır; başlıkta değer ve kayıt sayısı yazar.</summary>
@@ -168,7 +153,7 @@ public abstract class RecordListControl<T> : ScreenControl where T : class
     protected Badge AddTitle(string title)
     {
         var badge = new Badge(AppTheme.Highlight) { Dock = DockStyle.Left, Width = 230 };
-        LabelControl label = Ui.CreateText(title, 6, 40, AppTheme.Text, DockStyle.Left);
+        LabelControl label = Ui.CreateText(title, 6, 40, AppTheme.Heading, DockStyle.Left);
         label.Width = 160;
         var header = new Panel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(18, 10, 16, 0) };
         // Dock sırası: son eklenen en sola yerleşir.

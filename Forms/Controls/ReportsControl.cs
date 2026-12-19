@@ -12,13 +12,6 @@ namespace PerFac.Forms.Controls;
 /// <summary>Admin'in rapor ekranı: üstte grafik, altta aynı sayıların tablosu. Yalnızca okur.</summary>
 public class ReportsControl : ScreenControl
 {
-    private enum ReportKind
-    {
-        Departments,
-        Months,
-        Employees
-    }
-
     private readonly IReportService _reportService;
     private readonly User _caller;
     private readonly LookUpEdit _reportFilter = new() { Width = 260 };
@@ -27,7 +20,8 @@ public class ReportsControl : ScreenControl
     private readonly GridControl _grid = new() { Dock = DockStyle.Fill };
     private readonly GridView _view;
 
-    public ReportsControl(IReportService reportService, User caller)
+    /// <param name="report">Ekran açılınca gösterilecek rapor.</param>
+    public ReportsControl(IReportService reportService, User caller, ReportKind report = ReportKind.Departments)
     {
         _reportService = reportService;
         _caller = caller;
@@ -61,7 +55,7 @@ public class ReportsControl : ScreenControl
 
         Controls.Add(body);
         Controls.Add(toolbar);
-        FillFilters();
+        FillFilters(report);
     }
 
     private ReportKind SelectedReport => (ReportKind)(int)_reportFilter.EditValue;
@@ -76,12 +70,12 @@ public class ReportsControl : ScreenControl
         ShowReport();
     }
 
-    private void FillFilters()
+    private void FillFilters(ReportKind report)
     {
         Ui.SetUpLookUp(_reportFilter, string.Empty,
             Enum.GetValues<ReportKind>().Select(r => new FilterOption((int)r, GetTitle(r))).ToList(),
             nameof(FilterOption.Id), nameof(FilterOption.Name));
-        _reportFilter.EditValue = (int)ReportKind.Departments;
+        _reportFilter.EditValue = (int)report;
 
         // İzinler önceden alındığı için gelecek yıl da seçilebilir.
         int nextYear = DateTime.Today.Year + 1;
@@ -203,7 +197,7 @@ public class ReportsControl : ScreenControl
     private void SaveExcel(string path) =>
         _view.ExportToXlsx(path, new XlsxExportOptionsEx { SheetName = SelectedYear.ToString() });
 
-    private static string GetTitle(ReportKind report) => report switch
+    public static string GetTitle(ReportKind report) => report switch
     {
         ReportKind.Departments => "Departman izin kullanımı",
         ReportKind.Months => "Aylık izin dağılımı",

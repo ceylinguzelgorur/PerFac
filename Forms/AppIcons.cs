@@ -1,5 +1,6 @@
 using DevExpress.Images;
 using DevExpress.Utils.Svg;
+using System.Drawing.Imaging;
 
 namespace PerFac.Forms;
 
@@ -34,6 +35,23 @@ public static class AppIcons
     public static SvgImage Profile => Get("business objects/bo_mydetails");
     public static SvgImage Calendar => Get("scheduling/calendar");
     public static SvgImage Pending => Get("business objects/bo_scheduler");
+
+    /// <summary>Simgenin biçimini koruyup bütün renklerini tek renge çevirir; sonucu çağıran bırakır.</summary>
+    public static Bitmap Render(SvgImage icon, int size, Color color)
+    {
+        using Image source = new SvgBitmap(icon).Render(new Size(size, size), null);
+        var bitmap = new Bitmap(size, size);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using var attributes = new ImageAttributes();
+        attributes.SetColorMatrix(new ColorMatrix(
+        [
+            [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 1, 0],
+            [color.R / 255F, color.G / 255F, color.B / 255F, 0, 1]
+        ]));
+        graphics.DrawImage(source, new Rectangle(0, 0, size, size), 0, 0, source.Width, source.Height,
+            GraphicsUnit.Pixel, attributes);
+        return bitmap;
+    }
 
     // Paketteki adlarda boşluk yerine %20 yazılıdır.
     private static SvgImage Get(string name) =>

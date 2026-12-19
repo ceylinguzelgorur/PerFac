@@ -10,14 +10,14 @@ public class Badge : Control
     public Badge(Color fill)
     {
         _fill = fill;
-        BackColor = AppTheme.Background;
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint
-                 | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+                 | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw
+                 | ControlStyles.SupportsTransparentBackColor, true);
+        BackColor = Color.Transparent;
     }
 
     /// <summary>Etiketi verilen alanın ortasına çizer; genişliği yazıya göre belirlenir.</summary>
-    public static void Draw(Graphics graphics, Rectangle area, string text, Color fill, Color textColor,
-        Font font)
+    public static void Draw(Graphics graphics, Rectangle area, string text, Color fill, Font font)
     {
         const TextFormatFlags flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter
                                       | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis;
@@ -38,7 +38,7 @@ public class Badge : Control
         using var brush = new SolidBrush(fill);
         graphics.FillPath(brush, path);
         graphics.SmoothingMode = oldMode;
-        TextRenderer.DrawText(graphics, text, font, bounds, textColor, flags);
+        TextRenderer.DrawText(graphics, text, font, bounds, AppTheme.GetTextColorOn(fill), flags);
     }
 
     protected override void OnTextChanged(EventArgs e)
@@ -48,5 +48,5 @@ public class Badge : Control
     }
 
     protected override void OnPaint(PaintEventArgs e) =>
-        Draw(e.Graphics, ClientRectangle, Text, _fill, AppTheme.BadgeText, Font);
+        Draw(e.Graphics, ClientRectangle, Text, _fill, Font);
 }
