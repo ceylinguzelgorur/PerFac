@@ -58,11 +58,13 @@ internal static class Program
         ILeaveRepository leaveRequests = new LeaveRepository(context);
         IDocumentRepository documents = new DocumentRepository(context);
         IDocumentStorage documentStorage = new FileSystemDocumentStorage(settings.DocumentFolder);
+        IAuditRepository auditLogs = new AuditRepository(context);
+        IAuditService auditService = new AuditService(auditLogs, users);
         IAuthService authService = new AuthService(users);
-        IUserService userService = new UserService(users, departments, settings.TemporaryPassword);
+        IUserService userService = new UserService(users, departments, auditService, settings.TemporaryPassword);
         IDepartmentService departmentService = new DepartmentService(departments, users);
-        ILeaveService leaveService = new LeaveService(leaveRequests, users, documentStorage);
-        IDocumentService documentService = new DocumentService(documents, users, documentStorage);
+        ILeaveService leaveService = new LeaveService(leaveRequests, users, documentStorage, auditService);
+        IDocumentService documentService = new DocumentService(documents, users, documentStorage, auditService);
         ILeaveSummaryService summaryService = new LeaveSummaryService(leaveRequests, users, settings.Assistant);
         IProfileService profileService = new ProfileService(users, departments, leaveRequests);
 

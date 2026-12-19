@@ -9,12 +9,15 @@ public class DocumentService : IDocumentService
     private readonly IDocumentRepository _documents;
     private readonly IUserRepository _users;
     private readonly IDocumentStorage _storage;
+    private readonly IAuditService _audit;
 
-    public DocumentService(IDocumentRepository documents, IUserRepository users, IDocumentStorage storage)
+    public DocumentService(IDocumentRepository documents, IUserRepository users, IDocumentStorage storage,
+        IAuditService audit)
     {
         _documents = documents;
         _users = users;
         _storage = storage;
+        _audit = audit;
     }
 
     public List<Document> GetOwn(User caller) =>
@@ -54,6 +57,11 @@ public class DocumentService : IDocumentService
         // Yeni evrak kaydedildi; eski dosya silinemezse işlem başarısız sayılmaz.
         foreach (Document old in oldDocuments)
             _storage.TryDelete(old.StoredPath);
+
+        // Dosya adı kişisel bilgi içerebilir; kayda yalnızca evrakın türü yazılır.
+        _audit.Record(caller, AuditAction.DocumentUploaded, employee,
+            $"{DocumentTypes.GetName(documentType)} evrakı yüklendi"
+            + (oldDocuments.Count > 0 ? "; eskisinin yerine geçti." : "."));
     }
 
     public DocumentFile Read(User caller, int documentId)
@@ -74,6 +82,8 @@ public class DocumentService : IDocumentService
 
         // Önce kayıt silinir: tersi olsaydı ve veritabanı hata verseydi, dosyası olmayan bir kayıt kalırdı.
         _documents.Delete(document);
+        _audit.Record(caller, AuditAction.DocumentDeleted, employee,
+            $"{DocumentTypes.GetName(document.DocumentType)} evrakı silindi.");
         _storage.Delete(document.StoredPath);
     }
 

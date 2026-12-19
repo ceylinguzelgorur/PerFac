@@ -4,6 +4,7 @@ using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
 using PerFac.Exceptions;
 using PerFac.Models;
+using PerFac.Services;
 
 namespace PerFac.Forms;
 
@@ -71,13 +72,18 @@ public static class Ui
     public static string DescribeDates(LeaveRequest request) =>
         $"{request.StartDate:dd.MM.yyyy} - {request.EndDate:dd.MM.yyyy}";
 
-    public static string GetDocumentTypeName(DocumentType type) => type switch
+    public static string GetDocumentTypeName(DocumentType type) => DocumentTypes.GetName(type);
+
+    public static string GetAuditActionName(AuditAction action) => action switch
     {
-        DocumentType.Identity => "Kimlik",
-        DocumentType.Residence => "İkametgah",
-        DocumentType.Diploma => "Diploma",
-        DocumentType.MedicalReport => "Rapor",
-        _ => throw new ArgumentOutOfRangeException(nameof(type))
+        AuditAction.LeaveApproved => "İzin onayı",
+        AuditAction.LeaveRejected => "İzin reddi",
+        AuditAction.DocumentUploaded => "Evrak yükleme",
+        AuditAction.DocumentDeleted => "Evrak silme",
+        AuditAction.UserCreated => "Personel ekleme",
+        AuditAction.UserDeactivated => "Pasife alma",
+        AuditAction.PasswordReset => "Şifre sıfırlama",
+        _ => throw new ArgumentOutOfRangeException(nameof(action))
     };
 
     /// <summary>Kart ve pano yazısı: bir kenara yaslanır, sığmayan metin "..." ile biter; büyütülen yazı kalındır.</summary>

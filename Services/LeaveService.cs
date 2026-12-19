@@ -9,12 +9,15 @@ public class LeaveService : ILeaveService
     private readonly ILeaveRepository _leaveRequests;
     private readonly IUserRepository _users;
     private readonly IDocumentStorage _storage;
+    private readonly IAuditService _audit;
 
-    public LeaveService(ILeaveRepository leaveRequests, IUserRepository users, IDocumentStorage storage)
+    public LeaveService(ILeaveRepository leaveRequests, IUserRepository users, IDocumentStorage storage,
+        IAuditService audit)
     {
         _leaveRequests = leaveRequests;
         _users = users;
         _storage = storage;
+        _audit = audit;
     }
 
     public List<LeaveRequest> GetOwnRequests(User caller) =>
@@ -38,7 +41,7 @@ public class LeaveService : ILeaveService
         EnsureEnoughQuota(request, LeaveBalance.Calculate(employee, existing, request.StartDate.Year));
 
         if (request.RequiresDocument)
-            AddWithReport(request, reportPath);
+            AddWithReport(caller, employee, request, reportPath);
         else
             _leaveRequests.Add(request);
     }
@@ -63,10 +66,12 @@ public class LeaveService : ILeaveService
     }
 
     public void Approve(User caller, int requestId) =>
-        Decide(caller, requestId, (request, admin) => request.Approve(admin));
+        Decide(caller, requestId, (request, admin) => request.Approve(admin),
+            AuditAction.LeaveApproved, "onaylandı");
 
     public void Reject(User caller, int requestId, string comment) =>
-        Decide(caller, requestId, (request, admin) => request.Reject(admin, comment));
+        Decide(caller, requestId, (request, admin) => request.Reject(admin, comment),
+            AuditAction.LeaveRejected, "reddedildi");
 
     public List<EmployeeBalance> GetAllBalances(User caller, int year)
     {
@@ -92,18 +97,26 @@ public class LeaveService : ILeaveService
     /// Onay ve reddin ortak adımları: yetki, talebi bulma, karar, kaydetme.
     /// Kotaya dokunulmaz; kalan hak taleplerin durumundan hesaplanır (İZ6).
     /// </summary>
-    private void Decide(User caller, int requestId, Action<LeaveRequest, Admin> decision)
+    private void Decide(User caller, int requestId, Action<LeaveRequest, Admin> decision,
+        AuditAction action, string result)
     {
         Admin admin = AdminGuard.EnsureAdmin(_users, caller);
         LeaveRequest request = _leaveRequests.GetByIdWithDocument(requestId)
                                ?? throw new BusinessRuleException("İzin talebi bulunamadı.");
+        // Kişi karardan önce okunur; sonradan okunsaydı bir hata, kaydedilmiş kararı olmamış gösterirdi.
+        User employee = _users.GetById(request.EmployeeId)
+                        ?? throw new BusinessRuleException("Personel bulunamadı.");
 
         decision(request, admin); // İZ8, İZ9: kuralları LeaveRequest'in kendisi kontrol eder.
         _leaveRequests.Update(request);
+
+        // İzin türü, personelin açıklaması ve red gerekçesi sağlık bilgisi içerebilir; kayda yazılmaz.
+        _audit.Record(caller, action, employee,
+            $"{request.StartDate:dd.MM.yyyy} - {request.EndDate:dd.MM.yyyy} tarihli izin talebi {result}.");
     }
 
     /// <summary>İZ7: önce rapor dosyası saklanır, sonra talep ve rapor kaydı birlikte yazılır.</summary>
-    private void AddWithReport(LeaveRequest request, string? reportPath)
+    private void AddWithReport(User caller, Employee employee, LeaveRequest request, string? reportPath)
     {
         if (string.IsNullOrWhiteSpace(reportPath))
             throw new BusinessRuleException("Hastalık izni rapor dosyası eklenmeden gönderilemez.");
@@ -114,6 +127,8 @@ public class LeaveService : ILeaveService
             request.AttachReport(report.FileName, storedName);
             _leaveRequests.Add(request);
         });
+        _audit.Record(caller, AuditAction.DocumentUploaded, employee,
+            $"{DocumentTypes.GetName(DocumentType.MedicalReport)} evrakı yüklendi.");
     }
 
     // Türün seçildiği tek yer burasıdır; sonraki kurallar yalnızca LeaveRequest'i tanır.

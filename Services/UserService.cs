@@ -8,13 +8,16 @@ public class UserService : IUserService
 {
     private readonly IUserRepository _users;
     private readonly IDepartmentRepository _departments;
+    private readonly IAuditService _audit;
     private readonly string? _temporaryPassword;
 
     /// <param name="temporaryPassword">appsettings.json içindeki Seed:TemporaryPassword.</param>
-    public UserService(IUserRepository users, IDepartmentRepository departments, string? temporaryPassword)
+    public UserService(IUserRepository users, IDepartmentRepository departments, IAuditService audit,
+        string? temporaryPassword)
     {
         _users = users;
         _departments = departments;
+        _audit = audit;
         _temporaryPassword = temporaryPassword;
     }
 
@@ -48,6 +51,8 @@ public class UserService : IUserService
         };
         user.Phone = data.Phone;
         _users.Add(user);
+        _audit.Record(caller, AuditAction.UserCreated, user,
+            role == UserRole.Admin ? "Admin hesabı eklendi." : "Personel hesabı eklendi.");
     }
 
     public void Update(User caller, int userId, UserData data)
@@ -81,6 +86,7 @@ public class UserService : IUserService
         User user = Find(userId);
         user.Deactivate();
         _users.Update(user);
+        _audit.Record(caller, AuditAction.UserDeactivated, user, "Hesap pasife alındı.");
     }
 
     public void Activate(User caller, int userId)
@@ -107,6 +113,7 @@ public class UserService : IUserService
         string password = TemporaryPassword.Create();
         user.SetTemporaryPassword(BCrypt.Net.BCrypt.HashPassword(password));
         _users.Update(user);
+        _audit.Record(caller, AuditAction.PasswordReset, user, "Geçici şifre verildi."); // Şifre yazılmaz.
         return password;
     }
 
