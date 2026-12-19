@@ -352,24 +352,26 @@ Hata taraması geçici bir test veritabanında yapıldı; gerçek `perfac` verit
 
 ## Görünüm
 
-Bu adımda iş kuralları ve veritabanı şeması değişmedi. Ekranların görünüşü yenilendi, ana sayfa panosu ile "Profilim" ekranı yapıldı. Servislere yalnızca iki salt okunur sorgu eklendi.
+Bu adımda iş kuralları ve veritabanı şeması değişmedi. Ekranların görünüşü yenilendi, ana sayfa panosu ile "Profilim" ekranı yapıldı. Servislere yalnızca üç salt okunur sorgu eklendi.
 
 ### Hangi ekranda hangi DevExpress kontrolü var, neden
 
 | Ekran | Kontrol | Neden |
 | --- | --- | --- |
 | Bütün program | WXI teması + `SvgPalette` (`AppTheme`) | Renkler tek sınıfta durur; renk değişince bütün ekranlar değişir |
-| Giriş | `CardPanel` (kendi sınıfımız, `XtraUserControl`) | Yuvarlak köşeli ve gölgeli kart; panoda ve profilde de aynı sınıf kullanılır |
-| Ana pencere | `AccordionControl`, `HamburgerMenu` görünümü | Menü simge şeridine daralır. Hangi rolün hangi ekranı gördüğü eskisi gibi `OpenScreen`'de denetlenir |
+| Giriş | `LayoutControl` + `BrandPanel` (kendi çizimimiz) | Solda form, sağda indigo geçişli tanıtım alanı. Resim dosyası yok |
+| Pano ve kişi kartı | `CardPanel` (kendi sınıfımız) | Yuvarlak köşeli ve gölgeli beyaz kart |
+| Ana pencere | `AccordionControl`, `HamburgerMenu` görünümü | Koyu kenar menü. Menü simge şeridine daralır. Hangi rolün hangi ekranı gördüğü eskisi gibi `OpenScreen`'de denetlenir |
 | Ana sayfa | `TileControl` | Sayı kartları; karta basınca ilgili ekran açılır |
 | Ana sayfa (Admin) | `ChartControl`, halka grafik | Kimin ne kadar yıllık izni kaldığını gösterir. Dilimde ad ve gün yazar |
 | Ana sayfa ve Profilim (Personel) | `ProgressBarControl` (`LeaveUsageCard`) | Tek kişinin izin kullanımı için grafik gerekmez |
-| Listeler | `GridControl` + `GridFormatRule` | "Durum" hücresi renklenir. Renge ek olarak durum yazıyla da görünür |
+| Listeler | `GridControl` + `GridStyle` + `Badge` | Durum, yuvarlak köşeli renkli bir rozette yazar; renge ek olarak yazıyla da okunur. `GridFormatRule` hücrenin tamamını boyadığı için bırakıldı |
+| Personeller | `GridView` gruplaması | Departmana göre açılır kapanır gruplar; başlıkta departman adı ve kişi sayısı. Satırda kalan izin rozeti ve "Kartı Gör" düğmesi |
 | Listeler | `SearchControl` | Arama kutusu önceden vardı, korundu |
 | Listeler | `RepositoryItemMemoEdit` + `RowAutoHeight` | Uzun adlar kesilmez, alt satıra geçer |
 | Formlar (personel, departman, izin, red, evrak, şifre) | `LayoutControl` (`EditForm`) | Ad ve kutular kendiliğinden hizalanır; zorunlu alanın adında kırmızı `*` vardır |
 | Formlar ve giriş | `DXValidationProvider` (`FormRules`) | Hatalı alanın yanına simge koyar. Simgeyi içeride `DXErrorProvider` ile çizer, bu yüzden ayrıca eklenmedi |
-| Profilim | `PersonCard`, `RecentLeavesCard`, `StatusBadge` | Kişi bilgileri ve son 5 izin talebi; hepsi salt okunur |
+| Profilim ve "Kartı Gör" penceresi | `PersonCardView` (`PersonCard`, `LeaveUsageCard`, `LeaveHistoryCard`) | İki yerde aynı bileşen: solda bilgiler, üstte kalan izin, sağda izin geçmişi tablosu. Salt okunur |
 
 ### Yetki nerede denetleniyor
 
@@ -377,6 +379,25 @@ Bu adımda iş kuralları ve veritabanı şeması değişmedi. Ekranların gör�
 | --- | --- | --- |
 | `LeaveService.GetAllBalances` | Yalnızca Admin (`AdminGuard`) | Aktif personelin kalan yıllık izni |
 | `ProfileService.GetOwn` | Yalnızca personel (`EmployeeGuard`) | Çağıranın kendi kaydı. Metot başka bir Id almaz, yani başkasının kaydı istenemez |
+| `ProfileService.GetForAdmin` | Yalnızca Admin (`AdminGuard`) | Seçilen personelin kartı ve bütün izin geçmişi. "Kartı Gör" bunu çağırır |
+
+### Palet
+
+Bütün renkler `AppTheme`'dedir. Zemindeki, menüdeki ve rozetlerdeki yazıların karşıtlığı en az 4,5:1 olacak şekilde ölçüldü.
+
+| Yer | Renk |
+| --- | --- |
+| Vurgu (düğme, başlık, seçili menü) | `#4F46E5` |
+| Kenar menü | `#1E1B4B` |
+| Zemin / kart / ana yazı | `#F5F5FB` / beyaz / `#1F2937` |
+| Bekliyor / Onaylandı / Reddedildi | `#F5B83D` / `#34B27B` / `#E5646E`; üstlerinde koyu yazı |
+
+### "Kartı Gör" adım adım
+
+1. `GridView.RowCellClick` tıklanan hücreyi bildirir; düğme sütunuysa `UsersControl.ShowCard` çalışır.
+2. `ShowCard`, `ProfileService.GetForAdmin`'i çağırır. Servis önce çağıranın Admin olduğuna bakar, değilse `BusinessRuleException` fırlatır.
+3. Servis kişiyi, departman adını, kalan izni ve izin geçmişini `EmployeeProfile` içinde döner.
+4. `PersonCardForm` bu bilgiyi `PersonCardView`'a verir. Pencerede kayıt değiştiren düğme yoktur.
 
 ### Formlarda hata nasıl gösteriliyor
 
@@ -394,10 +415,16 @@ Kuralların kendisi değişmedi, yalnızca gösterimi değişti. `ChangePassword
 - **Pencerenin en küçük boyu 900x560 oldu** (önceden 800x500). Daha küçük pencerede pano sığmıyor.
 - **`DevExpress.Win.Charts` paketi eklendi.** Grafik için gerekli; sürümü diğer DevExpress paketiyle aynı.
 
+- **Admin hesaplarında "Kartı Gör" yok.** Yıllık izin hakkı yalnızca personelde bulunur. Pasif personelin kartı açılır ama listede kalan izin rozeti çıkmaz.
+- **Üstteki özet rozeti listeyi sayar.** Admin ve pasif hesaplar da sayıya girer; departman filtresi değişince sayı da değişir, arama değiştirmez.
+
 ### Karşılaşılan sorunlar
 
 | Sorun | Neden | Çözüm |
 | --- | --- | --- |
+| Menünün üst şeridi beyaz kaldı | Şerit rengini temadan alıyor, `BackColor`'ı dinlemiyor | `Header.Paint` olayında üstüne koyu zemin ve simge çizildi |
+| Grup başlığı seçiliyken düğmeler gruptaki ilk kişiye uygulanabilirdi | `GetFocusedRow` grup satırında da kayıt verebiliyor | `SelectedRecord` grup satırında null döner, düğmeler kapanır |
+| Gizli "Kullanıcı adı" sütununda arama sonuç vermedi | DevExpress yalnızca görünür sütunlarda arar | Sütun görünür bırakıldı |
 | Düğme kenarları siyah çıktı | Paletin boş renkleri de kopyalanıyordu | Boş renkler atlandı |
 | Grafik paketi eklenince proje derlenmedi | Paket WPF'i de açıyor; `System.IO` ve `System.Net.Http` artık kendiliğinden eklenmiyor | İkisi `PerFac.csproj`'a `Using` olarak yazıldı |
 | Kartlar ilk anda görünmedi | `TileControl` açılış animasyonu | Animasyon kapatıldı |
@@ -416,4 +443,4 @@ Bilinen küçük eksik: pencere en dar hâldeyken çok uzun bir adın grafikteki
 
 Denemeler geçici bir MySQL veritabanında, başlangıç kullanıcılarıyla yapıldı; gerçek `perfac` veritabanına dokunulmadı. Ekran görüntüleri bir yardımcı programla alındı. Yetki retleri, karta basınca ekran açılması ve onay akışı aynı programla denendi. Formların boş ve hatalı hâlleri, şifre değiştirme ve giriş de böyle denendi. `PerFac.exe` bu veritabanıyla giriş ekranına kadar açıldı.
 
-**Denenmeyenler:** giriş formuna elle yazarak girmek, farenin üstüne gelince çıkan renkler, gerçek Gemini cevabı, %125 dışındaki ekran ölçekleri.
+**Denenmeyenler:** giriş formuna elle yazarak girmek, farenin üstüne gelince çıkan renkler, gerçek Gemini cevabı, %125 dışındaki ekran ölçekleri. "Kartı Gör" tıklaması programın içinden gönderilen fare iletisiyle denendi, gerçek fareyle denenmedi.
