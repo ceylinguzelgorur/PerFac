@@ -444,3 +444,94 @@ Bilinen küçük eksik: pencere en dar hâldeyken çok uzun bir adın grafikteki
 Denemeler geçici bir MySQL veritabanında, başlangıç kullanıcılarıyla yapıldı; gerçek `perfac` veritabanına dokunulmadı. Ekran görüntüleri bir yardımcı programla alındı. Yetki retleri, karta basınca ekran açılması ve onay akışı aynı programla denendi. Formların boş ve hatalı hâlleri, şifre değiştirme ve giriş de böyle denendi. `PerFac.exe` bu veritabanıyla giriş ekranına kadar açıldı.
 
 **Denenmeyenler:** giriş formuna elle yazarak girmek, farenin üstüne gelince çıkan renkler, gerçek Gemini cevabı, %125 dışındaki ekran ölçekleri. "Kartı Gör" tıklaması programın içinden gönderilen fare iletisiyle denendi, gerçek fareyle denenmedi.
+
+## Adım 7b: şifre sıfırlama, denetim kaydı ve raporlar
+
+Bu adımda bir yeni tablo (`AuditLogs`) eklendi; eski dört tablo değişmedi. Üç yenilik de yalnızca Admin'e açıktır ve yetki serviste denetlenir.
+
+### Şifre sıfırlamada ne vardı, ne eklendi
+
+| Zaten vardı | Bu adımda eklendi |
+| --- | --- |
+| "Geçici şifre ver" düğmesi ve yalnızca Admin'in çağırabildiği `UserService.ResetPassword` | Şifre artık rastgele üretiliyor. Önceden herkese `appsettings.json`'daki aynı şifre veriliyordu |
+| BCrypt özeti ve `MustChangePassword` bayrağı | Şifre Admin'e bir kez gösteriliyor (`TemporaryPasswordForm`). Önceden ekranda hiç görünmüyordu |
+| İlk girişte zorunlu şifre değiştirme (G1) | Giriş ekranında "Şifremi unuttum" bilgisi |
+
+Yeni personel eklenirken verilen ilk şifre değişmedi; hâlâ `Seed:TemporaryPassword` ayarından gelir.
+
+### Sınıflar ve OOP kavramları
+
+| Sınıf | Görevi | OOP kavramı |
+| --- | --- | --- |
+| `TemporaryPassword` | 12 karakterlik rastgele şifre üretir; G2 kuralına uyar | Statik yardımcı sınıf |
+| `TemporaryPasswordForm` | Şifreyi bir kez gösterir | Kalıtım: `AppForm` |
+| `AuditLog` | Kim, ne zaman, hangi işlemi, kime yaptı | Kapsülleme: bütün `set`'ler `private`, değiştiren metot yok |
+| `IAuditRepository` | Yalnızca `Add` ve `Search` | Arayüz: `IRepository<T>`'den türemez, çünkü kayıt güncellenmemeli |
+| `AuditRepository` | Sorguyu yazar, eklemeyi hazır alır | Kalıtım ve generic: `Repository<AuditLog>` |
+| `IAuditService`, `AuditService` | Kaydı yazar, Admin'e listeler | Arayüz, constructor injection |
+| `AuditLogControl` | Filtreli, salt okunur liste | Kalıtım ve generic: `RecordListControl<AuditLog>` |
+| `IReportService`, `ReportService` | Üç rapor | Arayüz; `ILeaveService`'i yeniden kullanır |
+| `DepartmentUsage`, `MonthlyUsage`, `EmployeeUsage` | Rapor satırları | Değişmez `record`; kalan gün ve ortalama hesaplanan özelliktir |
+| `ReportsControl`, `BarChart` | Grafik, tablo ve Excel düğmesi | Ortak grafik ayarı tek yerde |
+
+### Denetim kaydı nasıl yazılıyor
+
+1. Servis işini eskisi gibi yapar: yetki, kurallar, veritabanına kayıt.
+2. İşlem başarılıysa `_audit.Record(...)` çağrılır. Hata veren işlem kayda geçmez.
+3. `AuditService` işlemi yapanı, türünü, kime yapıldığını ve kısa bir açıklamayı `AuditLogs` tablosuna ekler.
+
+Kaydedilen işlemler: izin onayı ve reddi, evrak yükleme (hastalık izniyle gelen rapor dahil) ve silme, personel ekleme ve pasife alma, şifre sıfırlama. Personel bilgisi düzenleme, yeniden aktifleştirme, izin iptali ve departman işlemleri kaydedilmez.
+
+**Kayda hiç yazılmayanlar:** parola, geçici şifre, API anahtarı, izin açıklaması, red gerekçesi, izin türü ve evrakın dosya adı. Son dördü sağlık bilgisi içerebilir.
+
+### Raporlar
+
+| Rapor | Veri nereden geliyor |
+| --- | --- |
+| Departman izin kullanımı | `LeaveService.GetAllBalances` → `LeaveBalance.Calculate`; sonuç departmana göre toplanır |
+| Aylık izin dağılımı | `LeaveRepository.GetMonthlyTotals`: MySQL'de `JOIN` ve `GROUP BY` |
+| En çok ve en az izin kullananlar | Yine `LeaveBalance`; her grupta en çok 5 kişi |
+
+Üç rapor da aktif personelin **onaylı ve bekleyen** izinlerini sayar. Böylece sayılar İZ6'daki kalan izin hesabıyla aynı çıkar.
+
+### Kararlar
+
+- **Denetim kaydı yazılamazsa asıl işlem geri alınmaz.** Kayıt, işlem tamamlandıktan sonra yazılır. Hata gösterilseydi kullanıcı işlemin olmadığını sanırdı; şifre sıfırlamada yeni şifre hiç görülemezdi. Bedeli: veritabanı tam o anda kapanırsa o işlemin kaydı eksik kalır.
+- **`AuditLogs.UserId`, `Users` tablosuna bağlıdır.** Kullanıcılar silinmediği için bağlantı hiç kopmaz. `Target` ise metindir; kişinin adı sonradan değişse de kayıtta o günkü adı durur.
+- **Ay değişimine denk gelen izin başladığı aya yazılır.** 30 Ocak - 3 Şubat izninin bütün günleri Ocak'ta görünür; ekranda da yazar.
+- **"En çok" grubu listenin yarısını geçmez.** Az personelde aynı kişi iki grupta birden çıkmasın diye.
+- **Excel yetkisi ayrıca denetlenir.** Düğmeye basılınca `ReportService.EnsureCanExport` yetkiyi yeniden sorar.
+
+### Migration ve gerçek veritabanı
+
+`Program.cs` açılışta `Database.Migrate()` çağırır. Yani bu sürüm **bir kez açılınca** `AddAuditLog` migration'ı bağlı olduğu veritabanına kendiliğinden uygulanır. İlk açılıştan önce `perfac` veritabanının yedeği alınmalıdır.
+
+### Sunumda sorulabilecek sorular
+
+**1. Admin, personelin şifresini görebiliyor mu?**
+Hayır. Veritabanında yalnızca BCrypt özeti var ve özetten şifreye dönülmez. Admin yalnızca yeni üretilen geçici şifreyi bir kez görür; personel ilk girişte onu değiştirmek zorundadır.
+
+**2. Neden `Random` değil `RandomNumberGenerator`?**
+`Random`'ın ürettiği sayılar tahmin edilebilir. `RandomNumberGenerator` işletim sisteminin güvenli rastgele kaynağını kullanır.
+
+**3. Denetim kaydı neden değiştirilemiyor?**
+`AuditLog`'un `set`'leri `private`, `IAuditRepository`'de de güncelleme ve silme metodu yok. Programın hiçbir ekranı kaydı değiştiremez. Veritabanına doğrudan bağlanan biri değiştirebilir; buna karşı ayrı bir önlem yok.
+
+**4. Kaydı neden form değil servis yazıyor?**
+Aynı servisi başka bir ekran çağırsa da kayıt yazılsın diye. Yetki kontrolünün serviste olmasıyla aynı neden.
+
+**5. `JOIN` ve `GROUP BY` nerede?**
+`LeaveRepository.GetMonthlyTotals` içinde. LINQ sorgusunu EF Core SQL'e çevirir; toplama MySQL'de yapılır, programa yalnızca sonuç satırları gelir.
+
+**6. Raporlar kalan izni yeniden mi hesaplıyor?**
+Hayır. Pano, personel listesi ve raporlar aynı `LeaveBalance.Calculate` metodunu kullanır. Kural değişirse tek yer değişir.
+
+### Nasıl denendi
+
+Ayrı bir portta açılan geçici MySQL sunucusunda denendi; gerçek `perfac` veritabanına bağlanılmadı. Önce eski şema ve başlangıç verisi kuruldu, sonra yeni migration uygulandı: eski dört tablonun şeması ve verisi aynı kaldı. Bir yardımcı program servisleri çağırdı (yetki retleri, 11 denetim kaydı, gizli bilgi araması, filtreler, rapor sayılarının SQL ile karşılaştırılması), ekran görüntülerini aldı ve üç Excel dosyasını üretti.
+
+**Denenmeyenler:** düğmelere gerçek fareyle basmak, "Şifremi unuttum" mesaj kutusu, dosya kaydetme penceresi, Excel'de açma, grafikte fareyle çıkan bilgi.
+
+**Bilinen durum:** DevExpress deneme sürümü, Excel dosyasına kendi "For evaluation purposes only" satırlarını ekliyor. Kod hatası değil; lisans kaydedilince kalkması beklenir.
+
+**Kullanılan araçlar:** dx-winforms `charts` ve `data-grid` skill'leri; dxdocs MCP ile Excel dışa aktarma, sütun grafiği ve bağlantı etiketi belgeleri.
