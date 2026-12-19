@@ -15,7 +15,6 @@ public class TemporaryPasswordForm : AppForm
         MinimizeBox = false;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.CenterParent;
-        Padding = new Padding(16);
 
         // Salt okunur kutu: şifre fareyle seçilip kopyalanabilir ama değiştirilemez.
         var passwordBox = new TextEdit { Text = password, Dock = DockStyle.Top };
@@ -34,12 +33,14 @@ public class TemporaryPasswordForm : AppForm
         card.Controls.Add(Ui.CreateText("Bu şifre bir daha gösterilmez; şimdi not alıp kişiye iletin.", 0, 32,
             AppTheme.WarningText));
         card.Controls.Add(passwordBox);
-        card.Controls.Add(Ui.CreateText(fullName, 2, 38, AppTheme.Text));
+        card.Controls.Add(Ui.CreateText(fullName, 2, 38, AppTheme.Heading));
 
-        var bottom = new Panel { Dock = DockStyle.Bottom, Height = 44, Padding = new Padding(0, 10, 4, 0) };
+        var bottom = new BackdropPanel { Dock = DockStyle.Bottom, Height = 44, Padding = new Padding(0, 10, 4, 0) };
         bottom.Controls.Add(closeButton);
-        Controls.Add(card);
-        Controls.Add(bottom);
+        var body = new BackdropPanel { Dock = DockStyle.Fill, Padding = new Padding(16) };
+        body.Controls.Add(card);
+        body.Controls.Add(bottom);
+        Controls.Add(body);
 
         ScaleToScreen();
     }
