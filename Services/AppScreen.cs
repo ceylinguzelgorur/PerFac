@@ -7,6 +7,8 @@ public enum AppScreen
     Departments,
     LeaveApprovals,
     Documents,
+    Reports,
+    AuditLog,
     MyProfile,
     MyLeaves,
     MyDocuments

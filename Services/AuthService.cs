@@ -12,7 +12,8 @@ public class AuthService : IAuthService
     {
         [UserRole.Admin] =
         [
-            AppScreen.Employees, AppScreen.Departments, AppScreen.LeaveApprovals, AppScreen.Documents
+            AppScreen.Employees, AppScreen.Departments, AppScreen.LeaveApprovals, AppScreen.Documents,
+            AppScreen.Reports, AppScreen.AuditLog
         ],
         [UserRole.Employee] =
         [

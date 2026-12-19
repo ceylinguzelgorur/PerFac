@@ -67,6 +67,7 @@ internal static class Program
         IDocumentService documentService = new DocumentService(documents, users, documentStorage, auditService);
         ILeaveSummaryService summaryService = new LeaveSummaryService(leaveRequests, users, settings.Assistant);
         IProfileService profileService = new ProfileService(users, departments, leaveRequests);
+        IReportService reportService = new ReportService(leaveRequests, users, leaveService);
 
         using var loginForm = new LoginForm(authService);
         Application.Run(loginForm);
@@ -74,7 +75,8 @@ internal static class Program
             return false;
 
         using var mainForm = new MainForm(authService, userService, departmentService, leaveService,
-            documentService, summaryService, profileService, loginForm.AuthenticatedUser);
+            documentService, summaryService, profileService, reportService, auditService,
+            loginForm.AuthenticatedUser);
         Application.Run(mainForm);
         return mainForm.LogoutRequested;
     }

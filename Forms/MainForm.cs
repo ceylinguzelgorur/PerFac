@@ -21,6 +21,8 @@ public class MainForm : AppForm
     private readonly IDocumentService _documentService;
     private readonly ILeaveSummaryService _summaryService;
     private readonly IProfileService _profileService;
+    private readonly IReportService _reportService;
+    private readonly IAuditService _auditService;
     private readonly User _user;
     private readonly AccordionControl _menu = new();
     private readonly PanelControl _content = new();
@@ -28,7 +30,7 @@ public class MainForm : AppForm
 
     public MainForm(IAuthService authService, IUserService userService, IDepartmentService departmentService,
         ILeaveService leaveService, IDocumentService documentService, ILeaveSummaryService summaryService,
-        IProfileService profileService, User user)
+        IProfileService profileService, IReportService reportService, IAuditService auditService, User user)
     {
         _authService = authService;
         _userService = userService;
@@ -37,6 +39,8 @@ public class MainForm : AppForm
         _documentService = documentService;
         _summaryService = summaryService;
         _profileService = profileService;
+        _reportService = reportService;
+        _auditService = auditService;
         _user = user;
         _avatar = Avatars.Create(user, 80); // Yüksek ekran ölçeğinde de net kalsın diye büyük çizilir.
 
@@ -175,6 +179,8 @@ public class MainForm : AppForm
         AppScreen.LeaveApprovals => new LeaveApprovalsControl(
             _leaveService, _documentService, _summaryService, _user),
         AppScreen.Documents => new DocumentsControl(_documentService, _userService, _user),
+        AppScreen.Reports => new ReportsControl(_reportService, _user),
+        AppScreen.AuditLog => new AuditLogControl(_auditService, _userService, _user),
         AppScreen.MyLeaves => new MyLeavesControl(_leaveService, _user),
         AppScreen.MyDocuments => new MyDocumentsControl(_documentService, _user),
         AppScreen.MyProfile => new ProfileControl(_profileService, _leaveService, _user, OpenFromCard),
@@ -187,6 +193,8 @@ public class MainForm : AppForm
         AppScreen.Departments => "Departmanlar",
         AppScreen.LeaveApprovals => "İzin onayları",
         AppScreen.Documents => "Evraklar",
+        AppScreen.Reports => "Raporlar",
+        AppScreen.AuditLog => "Denetim kaydı",
         AppScreen.MyProfile => "Profilim",
         AppScreen.MyLeaves => "İzinlerim",
         AppScreen.MyDocuments => "Evraklarım",
@@ -199,6 +207,8 @@ public class MainForm : AppForm
         AppScreen.Departments => AppIcons.Departments,
         AppScreen.LeaveApprovals => AppIcons.Approvals,
         AppScreen.Documents or AppScreen.MyDocuments => AppIcons.Documents,
+        AppScreen.Reports => AppIcons.Reports,
+        AppScreen.AuditLog => AppIcons.AuditLog,
         AppScreen.MyProfile => AppIcons.Profile,
         AppScreen.MyLeaves => AppIcons.Calendar,
         _ => throw new ArgumentOutOfRangeException(nameof(screen))

@@ -28,6 +28,9 @@ public static class AppIcons
     public static SvgImage Departments => Get("business objects/bo_department");
     public static SvgImage Approvals => Get("business objects/bo_validation");
     public static SvgImage Documents => Get("business objects/bo_folder");
+    public static SvgImage Reports => Get("chart/chart");
+    public static SvgImage AuditLog => Get("business objects/bo_audit_changehistory");
+    public static SvgImage Excel => Get("export/exporttoxlsx");
     public static SvgImage Profile => Get("business objects/bo_mydetails");
     public static SvgImage Calendar => Get("scheduling/calendar");
     public static SvgImage Pending => Get("business objects/bo_scheduler");
