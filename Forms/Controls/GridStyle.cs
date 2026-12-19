@@ -1,0 +1,54 @@
+using DevExpress.Utils;
+using DevExpress.XtraGrid.Columns;
+using DevExpress.XtraGrid.Views.Base;
+using DevExpress.XtraGrid.Views.Grid;
+using PerFac.Models;
+
+namespace PerFac.Forms.Controls;
+
+/// <summary>Bütün tabloların ortak görünümü: salt okunur satırlar, renkler ve rozetli sütunlar.</summary>
+public static class GridStyle
+{
+    public static void Prepare(GridView view)
+    {
+        view.OptionsBehavior.AutoPopulateColumns = false; // Yalnızca elle eklenen sütunlar görünür.
+        view.OptionsBehavior.Editable = false;
+        view.OptionsDetail.EnableMasterViewMode = false; // Bağlı kayıtlar satır altında açılmasın.
+        view.OptionsView.ShowGroupPanel = false;
+        view.OptionsView.ShowFilterPanelMode = ShowFilterPanelMode.Never;
+        view.OptionsCustomization.AllowFilter = false;
+        view.OptionsMenu.EnableColumnMenu = false;
+        view.OptionsSelection.EnableAppearanceFocusedCell = false;
+        view.FocusRectStyle = DrawFocusRectStyle.None;
+        view.OptionsView.ShowIndicator = false;
+        view.OptionsView.ShowVerticalLines = DefaultBoolean.False;
+        view.OptionsView.EnableAppearanceEvenRow = true;
+        view.OptionsSelection.EnableAppearanceHotTrackedRow = DefaultBoolean.True;
+        view.RowHeight = 34;
+        view.Appearance.EvenRow.BackColor = AppTheme.EvenRow;
+        view.Appearance.HotTrackedRow.BackColor = AppTheme.Background;
+        view.Appearance.HeaderPanel.ForeColor = AppTheme.Accent;
+        view.Appearance.HeaderPanel.FontStyleDelta = FontStyle.Bold;
+    }
+
+    /// <summary>Hücredeki yazıyı renkli bir rozet içinde gösterir.</summary>
+    /// <param name="getFill">Değere göre rozetin rengi; null dönerse hücre olduğu gibi kalır.</param>
+    public static void AddBadge(GridView view, GridColumn column, Func<object?, Color?> getFill)
+    {
+        column.AppearanceCell.TextOptions.HAlignment = HorzAlignment.Center;
+        column.AppearanceHeader.TextOptions.HAlignment = HorzAlignment.Center;
+        column.AppearanceCell.FontStyleDelta = FontStyle.Bold;
+        view.CustomDrawCell += (_, e) =>
+        {
+            if (e.Column != column || getFill(e.CellValue) is not { } fill)
+                return;
+
+            e.Appearance.FillRectangle(e.Cache, e.Bounds); // Satırın kendi zemini (seçili, üstüne gelinmiş...)
+            Badge.Draw(e.Cache.Graphics, e.Bounds, e.DisplayText, fill, e.Appearance.GetFont());
+            e.Handled = true;
+        };
+    }
+
+    public static void AddLeaveStatusBadge(GridView view, GridColumn column) =>
+        AddBadge(view, column, value => value is LeaveStatus status ? AppTheme.GetStatusColor(status) : null);
+}

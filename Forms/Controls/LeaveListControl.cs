@@ -3,7 +3,7 @@ using PerFac.Models;
 
 namespace PerFac.Forms.Controls;
 
-/// <summary>İzin listelerinin ortak üst sınıfı: ortak sütunlar, Türkçe adlar ve renkli durum hücresi.</summary>
+/// <summary>İzin listelerinin ortak üst sınıfı: ortak sütunlar, Türkçe adlar ve renkli durum rozeti.</summary>
 public abstract class LeaveListControl : RecordListControl<LeaveRequest>
 {
     protected void AddLeaveColumns()
@@ -13,7 +13,7 @@ public abstract class LeaveListControl : RecordListControl<LeaveRequest>
         AddColumn(nameof(LeaveRequest.EndDate), "Bitiş", 90);
         AddColumn(nameof(LeaveRequest.DayCount), "Gün", 50).AppearanceCell.TextOptions.HAlignment =
             HorzAlignment.Center;
-        AddLeaveStatusRules(AddColumn(nameof(LeaveRequest.Status), "Durum", 100));
+        AddLeaveStatusBadge(AddColumn(nameof(LeaveRequest.Status), "Durum", 100));
         AddColumn(nameof(LeaveRequest.Reason), "Açıklama", 170);
     }
 

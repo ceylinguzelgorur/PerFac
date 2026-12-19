@@ -176,7 +176,7 @@ public class MainForm : AppForm
         AppScreen.Documents => new DocumentsControl(_documentService, _userService, _user),
         AppScreen.MyLeaves => new MyLeavesControl(_leaveService, _user),
         AppScreen.MyDocuments => new MyDocumentsControl(_documentService, _user),
-        AppScreen.MyProfile => new ProfileControl(_profileService, _user, OpenFromCard),
+        AppScreen.MyProfile => new ProfileControl(_profileService, _leaveService, _user, OpenFromCard),
         _ => throw new ArgumentOutOfRangeException(nameof(screen))
     };
 

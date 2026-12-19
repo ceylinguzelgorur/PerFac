@@ -28,7 +28,7 @@ public abstract class DocumentListControl : RecordListControl<Document>
         AddColumn(nameof(Document.DocumentType), "Evrak türü", 90);
         AddColumn(nameof(Document.FileName), "Dosya adı", 200);
         AddColumn(nameof(Document.UploadedAt), "Yüklenme", 130);
-        AddLeaveStatusRules(
+        AddLeaveStatusBadge(
             AddColumn($"{nameof(Document.LeaveRequest)}.{nameof(LeaveRequest.Status)}", "Bağlı izin", 110));
     }
 

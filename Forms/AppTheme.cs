@@ -28,11 +28,12 @@ public static class AppTheme
     public static readonly Color Text = Hex("#1F2937");
     public static readonly Color MutedText = Hex("#5B6475");
 
-    // Durum dolguları; üstlerinde her zaman koyu yazı (Text) kullanılır.
+    // Durum dolguları; üstlerinde her zaman koyu yazı (BadgeText) kullanılır.
     public static readonly Color Warning = Hex("#F5B83D");
     public static readonly Color Success = Hex("#34B27B");
     public static readonly Color Danger = Hex("#E5646E");
     public static readonly Color Neutral = Hex("#CBD0DE");
+    public static readonly Color BadgeText = Hex("#111827");
 
     // Aynı renklerin beyaz zeminde okunan koyu yazı tonları.
     public static readonly Color WarningText = Hex("#8A5A00");
@@ -80,14 +81,6 @@ public static class AppTheme
         LeaveStatus.Rejected => Danger,
         _ => Neutral
     };
-
-    /// <summary>Durum hücresi: dolgu rengi değişir, yazı her zaman koyu ve kalındır.</summary>
-    public static void StyleBadge(AppearanceObject appearance, Color fill)
-    {
-        appearance.BackColor = fill;
-        appearance.ForeColor = Text;
-        appearance.FontStyleDelta = FontStyle.Bold;
-    }
 
     /// <summary>Ekrandaki asıl işi yapan düğmeyi indigo zeminle öne çıkarır.</summary>
     public static void MakePrimary(SimpleButton button)

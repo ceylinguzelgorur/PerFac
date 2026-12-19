@@ -15,6 +15,7 @@ public class PersonCard : CardPanel
         Dock = DockStyle.Top,
         Height = 48,
         WrapContents = false,
+        Visible = false, // İlk düğme eklenince görünür.
         BackColor = AppTheme.Card
     };
 
@@ -29,6 +30,7 @@ public class PersonCard : CardPanel
             AppTheme.Accent);
 
         // Dock sırası: son eklenen en üste yerleşir.
+        AddInfo("Durum", employee.IsActive ? "Aktif" : "Pasif");
         AddInfo("İşe giriş", employee.HireDate.ToString("d MMMM yyyy"));
         AddInfo("Telefon", employee.Phone ?? "-");
         AddInfo("E-posta", employee.Email);
@@ -60,6 +62,7 @@ public class PersonCard : CardPanel
         button.ImageOptions.Location = ImageLocation.MiddleCenter;
         button.Click += (_, _) => onClick();
         _buttons.Controls.Add(button);
+        _buttons.Visible = true;
         CenterButtons();
     }
 

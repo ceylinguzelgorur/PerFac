@@ -110,23 +110,12 @@ public abstract class RecordListControl<T> : XtraUserControl where T : class
         };
     }
 
-    /// <summary>Koşullu biçimlendirme: sütundaki değer eşitse hücre verilen renkle dolar, yazı koyu kalır.</summary>
-    protected void AddStatusRule(GridColumn column, object value, Color fill)
-    {
-        var rule = new FormatConditionRuleValue { Condition = FormatCondition.Equal, Value1 = value };
-        AppTheme.StyleBadge(rule.Appearance, fill);
-        rule.Appearance.Options.HighPriority = true; // Satır seçiliyken de durum rengi görünsün.
-        _view.FormatRules.Add(new GridFormatRule { Column = column, Rule = rule });
-        column.AppearanceCell.TextOptions.HAlignment = HorzAlignment.Center;
-        column.AppearanceHeader.TextOptions.HAlignment = HorzAlignment.Center;
-    }
+    /// <summary>Sütundaki yazıyı, değere göre renk alan bir rozet içinde gösterir.</summary>
+    protected void AddBadge(GridColumn column, Func<object?, Color?> getFill) =>
+        GridStyle.AddBadge(_view, column, getFill);
 
     /// <summary>İzin durumu gösteren her listede aynı renkler.</summary>
-    protected void AddLeaveStatusRules(GridColumn column)
-    {
-        foreach (LeaveStatus status in Enum.GetValues<LeaveStatus>())
-            AddStatusRule(column, status, AppTheme.GetStatusColor(status));
-    }
+    protected void AddLeaveStatusBadge(GridColumn column) => GridStyle.AddLeaveStatusBadge(_view, column);
 
     protected SimpleButton AddButton(string text, SvgImage icon, Action onClick, int width = 100,
         bool isPrimary = false)
@@ -218,25 +207,8 @@ public abstract class RecordListControl<T> : XtraUserControl where T : class
 
     private void PrepareView()
     {
-        _view.OptionsBehavior.AutoPopulateColumns = false; // Yalnızca AddColumn ile eklenen alanlar görünür.
-        _view.OptionsBehavior.Editable = false;
-        _view.OptionsDetail.EnableMasterViewMode = false; // Bağlı kayıtlar satır altında açılmasın.
-        _view.OptionsView.ShowGroupPanel = false;
-        _view.OptionsView.ShowFilterPanelMode = ShowFilterPanelMode.Never;
-        _view.OptionsCustomization.AllowFilter = false;
-        _view.OptionsMenu.EnableColumnMenu = false;
-        _view.OptionsSelection.EnableAppearanceFocusedCell = false;
-        _view.FocusRectStyle = DrawFocusRectStyle.None;
-        _view.OptionsView.ShowIndicator = false;
-        _view.OptionsView.ShowVerticalLines = DefaultBoolean.False;
+        GridStyle.Prepare(_view);
         _view.OptionsView.RowAutoHeight = true;
-        _view.OptionsView.EnableAppearanceEvenRow = true;
-        _view.OptionsSelection.EnableAppearanceHotTrackedRow = DefaultBoolean.True;
-        _view.RowHeight = 34;
-        _view.Appearance.EvenRow.BackColor = AppTheme.EvenRow;
-        _view.Appearance.HotTrackedRow.BackColor = AppTheme.Background;
-        _view.Appearance.HeaderPanel.ForeColor = AppTheme.Accent;
-        _view.Appearance.HeaderPanel.FontStyleDelta = FontStyle.Bold;
 
         _view.CustomColumnDisplayText += (_, e) =>
             e.DisplayText = GetDisplayText(e.Value) ?? e.DisplayText;

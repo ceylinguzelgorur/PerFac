@@ -32,13 +32,12 @@ public abstract class ManagedListControl<T> : RecordListControl<T> where T : cla
 
     protected abstract void Deactivate(T record);
 
-    /// <summary>Onay kutusu yerine renkli "Aktif / Pasif" hücresi gösteren sütun.</summary>
+    /// <summary>Onay kutusu yerine renkli "Aktif / Pasif" rozeti gösteren sütun.</summary>
     protected void AddActiveColumn(string fieldName)
     {
         GridColumn column = AddColumn(fieldName, "Durum", 90);
         column.ColumnEdit = new RepositoryItemTextEdit();
-        AddStatusRule(column, true, AppTheme.Success);
-        AddStatusRule(column, false, AppTheme.Neutral);
+        AddBadge(column, value => value is true ? AppTheme.Success : AppTheme.Neutral);
     }
 
     protected override string? GetDisplayText(object? value) =>
@@ -46,7 +45,7 @@ public abstract class ManagedListControl<T> : RecordListControl<T> where T : cla
 
     protected override void StyleCell(T record, object? value, AppearanceObject appearance)
     {
-        if (!IsActive(record) && value is not bool) // Durum hücresinin rengi AddActiveColumn'dan gelir.
+        if (!IsActive(record) && value is not bool) // Durum rozetinin rengi AddActiveColumn'dan gelir.
         {
             appearance.ForeColor = AppTheme.MutedText;
             appearance.FontStyleDelta = FontStyle.Italic;
