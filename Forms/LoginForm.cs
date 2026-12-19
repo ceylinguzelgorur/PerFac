@@ -13,17 +13,25 @@ public class LoginForm : AppForm
     private readonly TextEdit _username = new();
     private readonly TextEdit _password = new();
     private readonly FormRules _rules;
-    private readonly BrandPanel _brand = new() { Dock = DockStyle.Fill };
+    private readonly LoginBackground _background = new() { Dock = DockStyle.Fill };
+
+    // Videonun üstünde saydamlık çalışmaz; bu yüzden kart opaktır.
+    private readonly Panel _card = new()
+    {
+        Size = new Size(420, 430),
+        Padding = new Padding(36, 34, 36, 12),
+        BackColor = AppTheme.Card
+    };
 
     public LoginForm(IAuthService authService)
     {
         _authService = authService;
 
         Text = "PerFac - Giriş";
-        ClientSize = new Size(820, 480);
-        FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = false;
+        ClientSize = new Size(1280, 800); // Ekranı kaplama kapatılınca bu boyuta döner.
+        MinimumSize = new Size(900, 560);
         StartPosition = FormStartPosition.CenterScreen;
+        WindowState = FormWindowState.Maximized;
 
         _password.Properties.UseSystemPasswordChar = true;
 
@@ -56,33 +64,45 @@ public class LoginForm : AppForm
         layout.AddItem(string.Empty, message).TextVisible = false;
         layout.Root.AddItem(new EmptySpaceItem());
 
-        // Solda cam kart içinde form, sağda tanıtım alanı. Dock sırası: son eklenen en üste yerleşir.
-        var formSide = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(30, 40, 30, 12) };
-        var formFrame = new BackdropPanel { Dock = DockStyle.Left, Width = 390, Padding = new Padding(16, 16, 0, 16) };
-        formFrame.Controls.Add(formSide);
-        formSide.Controls.Add(layout);
-        LabelControl subtitle = Ui.CreateText("Devam etmek için giriş yapın.", 0, 44, AppTheme.MutedText);
-        subtitle.Appearance.TextOptions.VAlignment = VertAlignment.Top;
-        formSide.Controls.Add(subtitle);
-        formSide.Controls.Add(Ui.CreateText(Ui.AppName, 16, 56, AppTheme.Accent));
-        Controls.Add(_brand);
-        Controls.Add(formFrame);
+        // Dock sırası: son eklenen en üste yerleşir.
+        _card.Controls.Add(layout);
+        _card.Controls.Add(Ui.CreateText("Personel ve izin yönetimi", 1, 44, AppTheme.Text));
+        _card.Controls.Add(Ui.CreateText(Ui.AppName, 16, 56, AppTheme.Accent));
+        _card.Paint += (_, e) => ControlPaint.DrawBorder(e.Graphics, _card.ClientRectangle, AppTheme.Accent,
+            ButtonBorderStyle.Solid);
+        _background.Controls.Add(_card);
+        _background.SizeChanged += (_, _) => CenterCard();
+        Controls.Add(_background);
 
         _rules = new FormRules(message, " ");
         _rules.Require(_username, "Kullanıcı adını girin.");
         _rules.Require(_password, "Şifreyi girin.");
 
         ScaleToScreen();
+        CenterCard();
     }
 
     /// <summary>Giriş başarılıysa dolar; pencere kapatılırsa null kalır.</summary>
     public User? AuthenticatedUser { get; private set; }
 
-    /// <summary>Simge durumundaki pencerede baloncuklar boşuna hareket etmesin.</summary>
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        CenterCard();
+        _background.StartVideo();
+    }
+
     protected override void OnResize(EventArgs e)
     {
         base.OnResize(e);
-        _brand?.SetAnimated(WindowState != FormWindowState.Minimized); // Üst sınıfın kurucusunda henüz null'dır.
+        _background?.SetPaused(WindowState == FormWindowState.Minimized); // Üst sınıfın kurucusunda henüz null'dır.
+    }
+
+    /// <summary>Giriş yapılınca ya da pencere kapatılınca video, ana pencere açılmadan durur.</summary>
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        _background.StopVideo();
+        base.OnFormClosed(e);
     }
 
     protected override void Dispose(bool disposing)
@@ -91,6 +111,9 @@ public class LoginForm : AppForm
             _rules.Dispose();
         base.Dispose(disposing);
     }
+
+    private void CenterCard() =>
+        _card.Location = new Point((_background.Width - _card.Width) / 2, (_background.Height - _card.Height) / 2);
 
     private static void AddField(LayoutControl layout, string caption, TextEdit editor)
     {
@@ -109,10 +132,8 @@ public class LoginForm : AppForm
         bool succeeded = Ui.TryRun(this, () => user = _authService.Login(_username.Text, _password.Text));
         _password.Text = string.Empty;
 
-        _brand.SetAnimated(!succeeded); // Giriş yapılınca animasyonun işi biter.
         if (!succeeded || user == null || !CompleteFirstLogin(user))
         {
-            _brand.SetAnimated(true);
             _password.Focus();
             return;
         }
