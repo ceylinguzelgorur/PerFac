@@ -1,6 +1,7 @@
 using DevExpress.Utils.Svg;
 using DevExpress.XtraBars.Navigation;
 using DevExpress.XtraEditors;
+using DevExpress.XtraEditors.Controls;
 using PerFac.Forms.Controls;
 using PerFac.Models;
 using PerFac.Services;
@@ -21,6 +22,7 @@ public class MainForm : AppForm
     private readonly User _user;
     private readonly AccordionControl _menu = new();
     private readonly PanelControl _content = new();
+    private readonly Bitmap _avatar;
 
     public MainForm(IAuthService authService, IUserService userService, IDepartmentService departmentService,
         ILeaveService leaveService, IDocumentService documentService, ILeaveSummaryService summaryService, User user)
@@ -32,6 +34,7 @@ public class MainForm : AppForm
         _documentService = documentService;
         _summaryService = summaryService;
         _user = user;
+        _avatar = Avatars.Create(user, 80); // Yüksek ekran ölçeğinde de net kalsın diye büyük çizilir.
 
         Text = Ui.AppName;
         ClientSize = new Size(1100, 700);
@@ -39,9 +42,8 @@ public class MainForm : AppForm
         StartPosition = FormStartPosition.CenterScreen;
 
         _content.Dock = DockStyle.Fill;
-        _menu.Dock = DockStyle.Left;
-        _menu.Width = 220;
-        _menu.AllowItemSelection = true;
+        _content.BorderStyle = BorderStyles.NoBorder;
+        PrepareMenu();
         _menu.ElementClick += (_, e) => OpenScreen(e.Element);
 
         // Dock sırası: son eklenen kenara önce yerleşir.
@@ -55,10 +57,35 @@ public class MainForm : AppForm
     /// <summary>Çıkış yap'a basıldıysa true; pencere kapatıldıysa false (G4).</summary>
     public bool LogoutRequested { get; private set; }
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            _avatar.Dispose();
+        base.Dispose(disposing);
+    }
+
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
         Ui.TryRun(this, BuildMenu);
+    }
+
+    /// <summary>Menü, sol üstteki düğmeyle simge şeridine daralır; içerik alanı genişler.</summary>
+    private void PrepareMenu()
+    {
+        _menu.Dock = DockStyle.Left;
+        _menu.Width = 220;
+        _menu.ViewType = AccordionControlViewType.HamburgerMenu;
+        _menu.OptionsHamburgerMenu.DisplayMode = AccordionControlDisplayMode.Inline;
+        _menu.ScrollBarMode = ScrollBarMode.Auto;
+        _menu.AllowItemSelection = true;
+        _menu.BackColor = AppTheme.Card;
+        _menu.Appearance.Item.Normal.Font = WindowsFormsSettings.DefaultFont;
+        _menu.Appearance.Item.Hovered.Font = WindowsFormsSettings.DefaultFont;
+        _menu.Appearance.Item.Hovered.BackColor = AppTheme.Background;
+        _menu.Appearance.Item.Pressed.BackColor = AppTheme.Highlight;
+        _menu.Appearance.Item.Pressed.ForeColor = AppTheme.AccentDark;
+        _menu.Appearance.Item.Pressed.FontStyleDelta = FontStyle.Bold;
     }
 
     private void BuildMenu()
@@ -146,13 +173,23 @@ public class MainForm : AppForm
 
     private PanelControl CreateHeader()
     {
+        var avatar = new PictureBox
+        {
+            Dock = DockStyle.Left,
+            Width = 40,
+            SizeMode = PictureBoxSizeMode.Zoom,
+            Image = _avatar
+        };
         var userLabel = new LabelControl
         {
             Dock = DockStyle.Fill,
             AutoSizeMode = LabelAutoSizeMode.None,
             AutoEllipsis = true, // Uzun ad düğmelerin altında kesilmek yerine "..." ile biter.
+            Padding = new Padding(10, 0, 10, 0),
             Text = $"{_user.FullName} ({Ui.GetRoleName(_user.Role)})"
         };
+        userLabel.Appearance.FontSizeDelta = 1;
+        userLabel.Appearance.FontStyleDelta = FontStyle.Bold;
 
         var changePasswordButton = new SimpleButton { Text = "Şifre değiştir", Dock = DockStyle.Right, Width = 140 };
         Ui.SetIcon(changePasswordButton, AppIcons.Key);
@@ -170,9 +207,18 @@ public class MainForm : AppForm
             Close();
         };
 
-        var header = new PanelControl { Dock = DockStyle.Top, Height = 56, Padding = new Padding(16, 10, 10, 10) };
+        var header = new PanelControl
+        {
+            Dock = DockStyle.Top,
+            Height = 60,
+            Padding = new Padding(14, 10, 14, 10),
+            BorderStyle = BorderStyles.NoBorder
+        };
+        header.Appearance.BackColor = AppTheme.Card;
         header.Controls.Add(userLabel);
+        header.Controls.Add(avatar);
         header.Controls.Add(changePasswordButton);
+        header.Controls.Add(new Panel { Dock = DockStyle.Right, Width = 8 }); // İki düğmenin arası
         header.Controls.Add(logoutButton);
         return header;
     }

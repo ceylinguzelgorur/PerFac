@@ -34,12 +34,17 @@ public static class AppTheme
     public static readonly Color SuccessText = Hex("#1E7A4C");
     public static readonly Color DangerText = Hex("#B23A45");
 
-    /// <summary>Avatarların, grafik dilimlerinin ve departmanların birbirine uyumlu renkleri.</summary>
+    /// <summary>
+    /// Avatarların, grafik dilimlerinin ve departmanların renkleri. Sıra rastgele değildir:
+    /// yan yana gelen renkler renk körü kullanıcıda da ayırt edilecek şekilde dizildi.
+    /// </summary>
     private static readonly Color[] Categories =
     [
-        Hex("#7E6BC9"), Hex("#3FA7A0"), Hex("#F0926B"), Hex("#5B8DD9"), Hex("#D873A6"),
-        Hex("#F2B84B"), Hex("#4CAF7D"), Hex("#A98BE0"), Hex("#6FC3DF"), Hex("#E06C75")
+        Hex("#7E6BC9"), Hex("#17A398"), Hex("#4A84DB"), Hex("#3AA0C9"),
+        Hex("#3D9A68"), Hex("#D79A1E"), Hex("#D0609A"), Hex("#E8845A")
     ];
+
+    public static int CategoryCount => Categories.Length;
 
     /// <summary>Tek temayı (WXI) lavanta paletiyle açar. İlk pencereden önce bir kez çağrılır.</summary>
     public static void Apply()
