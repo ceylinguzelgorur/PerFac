@@ -116,11 +116,17 @@ public class UsersControl : ManagedListControl<User>
 
     private void ResetSelectedPassword()
     {
-        if (SelectedRecord is { } user)
-        {
-            ConfirmAndRun(
-                $"\"{user.FullName}\" için geçici şifre verilsin mi? İlk girişte yeni şifre belirlemesi istenecek.",
-                () => _userService.ResetPassword(_caller, user.Id));
-        }
+        if (SelectedRecord is not { } user)
+            return;
+
+        string? password = null;
+        ConfirmAndRun(
+            $"\"{user.FullName}\" için geçici şifre verilsin mi? İlk girişte yeni şifre belirlemesi istenecek.",
+            () => password = _userService.ResetPassword(_caller, user.Id));
+        if (password == null)
+            return; // Vazgeçildi ya da işlem başarısız oldu.
+
+        using var form = new TemporaryPasswordForm(user.FullName, password);
+        form.ShowDialog(this);
     }
 }

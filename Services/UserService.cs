@@ -97,15 +97,17 @@ public class UserService : IUserService
         _users.Update(user);
     }
 
-    public void ResetPassword(User caller, int userId)
+    public string ResetPassword(User caller, int userId)
     {
         AdminGuard.EnsureAdmin(_users, caller);
         if (caller.Id == userId)
             throw new BusinessRuleException("Kendi şifrenizi üstteki \"Şifre değiştir\" düğmesiyle değiştirin.");
 
         User user = Find(userId);
-        user.SetTemporaryPassword(HashTemporaryPassword());
+        string password = TemporaryPassword.Create();
+        user.SetTemporaryPassword(BCrypt.Net.BCrypt.HashPassword(password));
         _users.Update(user);
+        return password;
     }
 
     private User Find(int userId) =>

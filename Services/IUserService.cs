@@ -24,6 +24,9 @@ public interface IUserService
 
     void Activate(User caller, int userId);
 
-    /// <summary>Şifresini unutan kullanıcıya yeniden geçici şifre verir (P2).</summary>
-    void ResetPassword(User caller, int userId);
+    /// <summary>
+    /// Şifresini unutan kullanıcıya rastgele bir geçici şifre verir (P2). Dönen şifre hiçbir yerde saklanmaz;
+    /// ekranda bir kez gösterilir.
+    /// </summary>
+    string ResetPassword(User caller, int userId);
 }
