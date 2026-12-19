@@ -51,7 +51,7 @@ public class LoginForm : AppForm
         var card = new CardPanel { Bounds = new Rectangle(50, 36, 380, 450), Padding = new Padding(24, 24, 24, 16) };
         card.Controls.Add(layout);
         LabelControl subtitle = Ui.CreateText("Personel, izin ve evrak yönetimi", 0, 34, AppTheme.MutedText);
-        LabelControl title = Ui.CreateText(Ui.AppName, 14, 48, AppTheme.AccentDark);
+        LabelControl title = Ui.CreateText(Ui.AppName, 14, 48, AppTheme.Accent);
         subtitle.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
         title.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
         card.Controls.Add(subtitle);

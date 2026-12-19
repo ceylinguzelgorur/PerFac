@@ -36,7 +36,7 @@ public abstract class RecordListControl<T> : XtraUserControl where T : class
         _grid.MainView = _view;
         PrepareView();
 
-        // Tablo, lavanta zeminde beyaz bir kart gibi dursun diye kenar boşluğu bırakılır.
+        // Tablo, açık zeminde beyaz bir kart gibi dursun diye kenar boşluğu bırakılır.
         var frame = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 8, 16, 16) };
         frame.Controls.Add(_grid);
         Controls.Add(frame);
@@ -235,7 +235,7 @@ public abstract class RecordListControl<T> : XtraUserControl where T : class
         _view.RowHeight = 34;
         _view.Appearance.EvenRow.BackColor = AppTheme.EvenRow;
         _view.Appearance.HotTrackedRow.BackColor = AppTheme.Background;
-        _view.Appearance.HeaderPanel.ForeColor = AppTheme.AccentDark;
+        _view.Appearance.HeaderPanel.ForeColor = AppTheme.Accent;
         _view.Appearance.HeaderPanel.FontStyleDelta = FontStyle.Bold;
 
         _view.CustomColumnDisplayText += (_, e) =>

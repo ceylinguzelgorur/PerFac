@@ -11,29 +11,33 @@ namespace PerFac.Forms;
 public static class AppTheme
 {
     // Yüzeyler
-    public static readonly Color Background = Hex("#F4F1FB");
+    public static readonly Color Background = Hex("#F5F5FB");
     public static readonly Color Card = Color.White;
-    public static readonly Color EvenRow = Hex("#FAF8FE");
-    public static readonly Color CardBorder = Hex("#E2DBF3");
-    public static readonly Color Highlight = Hex("#E7E0F8");
+    public static readonly Color EvenRow = Hex("#FAFAFD");
+    public static readonly Color CardBorder = Hex("#E2E3F0");
+    public static readonly Color Highlight = Hex("#E0E7FF");
 
-    // Vurgu: açık ton süslemede, koyu ton beyaz zemindeki yazıda ve beyaz yazılı düğmede kullanılır.
-    public static readonly Color Accent = Hex("#7E6BC9");
-    public static readonly Color AccentDark = Hex("#6450B4");
+    // Vurgu: düğmeler, başlıklar ve seçili öğeler. Beyaz yazı üstünde, kendisi de beyaz zeminde okunur.
+    public static readonly Color Accent = Hex("#4F46E5");
 
-    public static readonly Color Text = Hex("#2B2540");
-    public static readonly Color MutedText = Hex("#655E7D");
+    // Koyu kenar menü; giriş ekranındaki geçişli alan da MenuBackground'dan Accent'e gider.
+    public static readonly Color MenuBackground = Hex("#1E1B4B");
+    public static readonly Color MenuHover = Hex("#312E72");
+    public static readonly Color MenuText = Hex("#E0E7FF");
+
+    public static readonly Color Text = Hex("#1F2937");
+    public static readonly Color MutedText = Hex("#5B6475");
 
     // Durum dolguları; üstlerinde her zaman koyu yazı (Text) kullanılır.
-    public static readonly Color Warning = Hex("#F2B84B");
-    public static readonly Color Success = Hex("#4CAF7D");
-    public static readonly Color Danger = Hex("#E06C75");
-    public static readonly Color Neutral = Hex("#CFC9E0");
+    public static readonly Color Warning = Hex("#F5B83D");
+    public static readonly Color Success = Hex("#34B27B");
+    public static readonly Color Danger = Hex("#E5646E");
+    public static readonly Color Neutral = Hex("#CBD0DE");
 
     // Aynı renklerin beyaz zeminde okunan koyu yazı tonları.
     public static readonly Color WarningText = Hex("#8A5A00");
-    public static readonly Color SuccessText = Hex("#1E7A4C");
-    public static readonly Color DangerText = Hex("#B23A45");
+    public static readonly Color SuccessText = Hex("#1B7A50");
+    public static readonly Color DangerText = Hex("#B8323E");
 
     /// <summary>
     /// Avatarların, grafik dilimlerinin ve departmanların renkleri. Sıra rastgele değildir:
@@ -41,13 +45,13 @@ public static class AppTheme
     /// </summary>
     private static readonly Color[] Categories =
     [
-        Hex("#7E6BC9"), Hex("#17A398"), Hex("#4A84DB"), Hex("#3AA0C9"),
-        Hex("#3D9A68"), Hex("#D79A1E"), Hex("#D0609A"), Hex("#E8845A")
+        Hex("#4F46E5"), Hex("#D0609A"), Hex("#D79A1E"), Hex("#3D9A68"),
+        Hex("#2F93D1"), Hex("#E8845A"), Hex("#4A84DB"), Hex("#17A398")
     ];
 
     public static int CategoryCount => Categories.Length;
 
-    /// <summary>Tek temayı (WXI) lavanta paletiyle açar. İlk pencereden önce bir kez çağrılır.</summary>
+    /// <summary>Tek temayı (WXI) indigo paletiyle açar. İlk pencereden önce bir kez çağrılır.</summary>
     public static void Apply()
     {
         WindowsFormsSettings.DefaultFont = new Font("Segoe UI", 9.5F);
@@ -85,10 +89,10 @@ public static class AppTheme
         appearance.FontStyleDelta = FontStyle.Bold;
     }
 
-    /// <summary>Ekrandaki asıl işi yapan düğmeyi mor zeminle öne çıkarır.</summary>
+    /// <summary>Ekrandaki asıl işi yapan düğmeyi indigo zeminle öne çıkarır.</summary>
     public static void MakePrimary(SimpleButton button)
     {
-        button.Appearance.BackColor = AccentDark;
+        button.Appearance.BackColor = Accent;
         button.Appearance.ForeColor = Color.White;
         button.Appearance.FontStyleDelta = FontStyle.Bold;
         button.ImageOptions.AllowGlyphSkinning = DefaultBoolean.True; // Simge de yazı gibi beyaz olur.
@@ -98,28 +102,28 @@ public static class AppTheme
     private static Color? GetSkinColor(string name) => name switch
     {
         "Background 200" => Card,
-        "Background 100" => Hex("#FBFAFE"),
+        "Background 100" => Hex("#FBFBFE"),
         "Background 0" => Background,
-        "Background -100" => Hex("#EAE4F7"),
-        "Background -200" => Hex("#DDD4F1"),
+        "Background -100" => Hex("#E9EAF5"),
+        "Background -200" => Hex("#DADCEC"),
         "Foreground 100" => Text,
-        "Edit Background -50" => Hex("#F8F6FD"),
+        "Edit Background -50" => Hex("#F8F8FD"),
         "Edit Background -100" => Highlight,
-        "Edit Background -200" => Hex("#DCD2F5"),
+        "Edit Background -200" => Hex("#C7D2FE"),
         "Edit Background -300" => Highlight, // Listede seçili satır
         "Edit Foreground 100" => Text,
         "Edit Foreground 50" => MutedText,
-        "Line 50" => Hex("#CDC3E6"),
+        "Line 50" => Hex("#CBCEE2"),
         "Line 25" => CardBorder,
-        "Primary Background 100" => Hex("#CFC4F0"),
-        "Primary Background 0" or "Secondary Background 0" => AccentDark,
-        "Primary Background -100" or "Secondary Background -100" => Hex("#574499"),
-        "Primary Background -200" or "Secondary Background -200" => Hex("#4B3A87"),
-        "Primary Foreground 25" or "Secondary Foreground 25" => Hex("#B7ABE0"),
-        "Red" => Hex("#CF4F5A"),
-        "Green" => Hex("#2F9563"),
+        "Primary Background 100" => Hex("#C7D2FE"),
+        "Primary Background 0" or "Secondary Background 0" => Accent,
+        "Primary Background -100" or "Secondary Background -100" => Hex("#4338CA"),
+        "Primary Background -200" or "Secondary Background -200" => Hex("#3730A3"),
+        "Primary Foreground 25" or "Secondary Foreground 25" => Hex("#A5B4FC"),
+        "Red" => Hex("#D14A55"),
+        "Green" => Hex("#24925F"),
         "Blue" => Accent,
-        "Yellow" => Hex("#E0A02E"),
+        "Yellow" => Hex("#DFA02A"),
         "Purple" => Accent,
         _ => null
     };

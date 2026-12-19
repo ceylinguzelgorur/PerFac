@@ -63,7 +63,7 @@ public class BalanceChartCard : CardPanel
         view.Border.Thickness = 2;
         view.TotalLabel.Visible = true;
         view.TotalLabel.TextPattern = "Toplam\n{TV} gün";
-        view.TotalLabel.TextColor = AppTheme.AccentDark;
+        view.TotalLabel.TextColor = AppTheme.Accent;
 
         var chart = new ChartControl
         {

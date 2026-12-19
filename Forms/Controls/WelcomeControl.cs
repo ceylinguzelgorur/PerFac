@@ -50,7 +50,7 @@ public class WelcomeControl : XtraUserControl
         Controls.Add(_body);
         Controls.Add(_tiles);
         LabelControl date = Ui.CreateText($"{DateTime.Today:d MMMM yyyy dddd}", 0, 30, AppTheme.MutedText);
-        LabelControl greeting = Ui.CreateText($"Hoş geldiniz, {user.FullName}", 9, 54, AppTheme.AccentDark);
+        LabelControl greeting = Ui.CreateText($"Hoş geldiniz, {user.FullName}", 9, 54, AppTheme.Accent);
         date.Padding = greeting.Padding = new Padding(24, 0, 24, 0);
         Controls.Add(date);
         Controls.Add(greeting);

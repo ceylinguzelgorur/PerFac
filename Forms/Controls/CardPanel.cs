@@ -33,7 +33,7 @@ public class CardPanel : Panel
             RectangleF layer = RectangleF.Inflate(card, offset / 2, offset / 2);
             layer.Offset(0, shadow / 2);
             using GraphicsPath shadowPath = CreateRoundedPath(layer, radius + offset / 2);
-            using var shadowBrush = new SolidBrush(Color.FromArgb(10, AppTheme.AccentDark));
+            using var shadowBrush = new SolidBrush(Color.FromArgb(10, AppTheme.Accent));
             graphics.FillPath(shadowBrush, shadowPath);
         }
 

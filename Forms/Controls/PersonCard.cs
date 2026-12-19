@@ -26,7 +26,7 @@ public class PersonCard : CardPanel
 
         LabelControl name = CreateCentered(employee.FullName, 5, AppTheme.Text);
         LabelControl role = CreateCentered($"{profile.DepartmentName} · {Ui.GetRoleName(employee.Role)}", 0,
-            AppTheme.AccentDark);
+            AppTheme.Accent);
 
         // Dock sırası: son eklenen en üste yerleşir.
         AddInfo("İşe giriş", employee.HireDate.ToString("d MMMM yyyy"));
