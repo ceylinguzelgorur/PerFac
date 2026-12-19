@@ -1,3 +1,4 @@
+using DevExpress.Data;
 using DevExpress.Utils;
 using DevExpress.Utils.Svg;
 using DevExpress.XtraEditors;
@@ -7,6 +8,7 @@ using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
+using DevExpress.XtraGrid.Views.Grid.ViewInfo;
 using PerFac.Models;
 
 namespace PerFac.Forms.Controls;
@@ -47,7 +49,9 @@ public abstract class RecordListControl<T> : XtraUserControl where T : class
         AddToToolbar(search);
     }
 
-    protected T? SelectedRecord => _view.GetFocusedRow() as T;
+    /// <summary>Seçili kayıt; grup başlığı seçiliyse null döner, böylece düğmeler gruba uygulanmaz.</summary>
+    protected T? SelectedRecord =>
+        _view.IsDataRow(_view.FocusedRowHandle) ? _view.GetFocusedRow() as T : null;
 
     protected abstract List<T> LoadRecords();
 
@@ -95,19 +99,83 @@ public abstract class RecordListControl<T> : XtraUserControl where T : class
     /// <summary>Satırdaki kişinin baş harfli yuvarlak resmini gösteren dar sütun.</summary>
     protected void AddAvatarColumn(Func<T, User?> getUser)
     {
-        // Resim kayıtta durmaz; değeri aşağıdaki olaydan gelen bağsız (unbound) bir sütundur.
-        GridColumn column = AddColumn("Avatar", " ", 48);
-        column.UnboundDataType = typeof(Image);
+        GridColumn column = AddCalculatedColumn("Avatar", " ", 48, typeof(Image),
+            record => getUser(record) is { } user ? GetAvatar(user) : null);
         column.OptionsColumn.FixedWidth = true;
         column.OptionsColumn.AllowSort = DefaultBoolean.False;
         var editor = new RepositoryItemPictureEdit { SizeMode = PictureSizeMode.Clip, NullText = " " };
         _grid.RepositoryItems.Add(editor);
         column.ColumnEdit = editor;
+    }
+
+    /// <summary>Değeri kayıtta durmayan, satır çizilirken hesaplanan (bağsız, unbound) sütun.</summary>
+    protected GridColumn AddCalculatedColumn(string name, string caption, int width, Type type,
+        Func<T, object?> getValue)
+    {
+        GridColumn column = AddColumn(name, caption, width);
+        column.UnboundDataType = type;
         _view.CustomUnboundColumnData += (_, e) =>
         {
-            if (e.Column == column && e.IsGetData && e.Row is T record && getUser(record) is { } user)
-                e.Value = GetAvatar(user);
+            if (e.Column == column && e.IsGetData && e.Row is T record)
+                e.Value = getValue(record);
         };
+        return column;
+    }
+
+    /// <summary>Her satırda aynı işi yapan bir düğme.</summary>
+    /// <param name="isAvailable">Düğmenin görünmediği satırlar için false döner.</param>
+    protected void AddButtonColumn(string text, int width, Predicate<T> isAvailable, Action<T> onClick)
+    {
+        GridColumn column = AddCalculatedColumn(text, " ", width, typeof(string),
+            record => isAvailable(record) ? text : null);
+        column.OptionsColumn.FixedWidth = true;
+        column.OptionsColumn.AllowSort = DefaultBoolean.False;
+        GridStyle.AddBadge(_view, column, value => value is string ? AppTheme.Accent : null, Color.White);
+        // Düğme hücreye çizilmiş bir resimdir; tıklamayı hücrenin kendisi dinler.
+        _view.RowCellClick += (_, e) =>
+        {
+            if (e.Column == column && e.Button == MouseButtons.Left && e.Clicks == 1
+                && _view.GetRow(e.RowHandle) is T record && isAvailable(record))
+                onClick(record);
+        };
+        _view.MouseMove += (_, e) =>
+        {
+            GridHitInfo hit = _view.CalcHitInfo(e.Location);
+            bool isOverButton = hit.InDataRow && hit.Column == column
+                                && _view.GetRow(hit.RowHandle) is T record && isAvailable(record);
+            _grid.Cursor = isOverButton ? Cursors.Hand : Cursors.Default;
+        };
+    }
+
+    /// <summary>Satırları bu sütuna göre açılır kapanır gruplara ayırır; başlıkta değer ve kayıt sayısı yazar.</summary>
+    protected void GroupBy(GridColumn column, string countFormat)
+    {
+        _view.GroupSummary.Add(SummaryItemType.Count, string.Empty, null, countFormat);
+        _view.GroupFormat = "{1}  •  {2}";
+        _view.OptionsBehavior.AutoExpandAllGroups = true;
+        _view.Appearance.GroupRow.ForeColor = AppTheme.Accent;
+        _view.Appearance.GroupRow.FontStyleDelta = FontStyle.Bold;
+        _view.GroupRowHeight = 38;
+        column.GroupIndex = 0;
+        _view.ColumnFilterChanged += (_, _) => LeaveGroupHeader(); // Arama sonucunda da ilk kişi seçili olsun.
+    }
+
+    /// <summary>Arama kutusu yalnızca bu sütunlara bakar. DevExpress gizli sütunda arama yapmaz.</summary>
+    protected void SearchIn(params string[] fieldNames) =>
+        _view.OptionsFind.FindFilterColumns = string.Join(";", fieldNames);
+
+    /// <summary>Ekranın en üstüne büyük bir başlık ve yanına özet rozeti koyar.</summary>
+    protected Badge AddTitle(string title)
+    {
+        var badge = new Badge(AppTheme.Highlight) { Dock = DockStyle.Left, Width = 230 };
+        LabelControl label = Ui.CreateText(title, 6, 40, AppTheme.Text, DockStyle.Left);
+        label.Width = 160;
+        var header = new Panel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(18, 10, 16, 0) };
+        // Dock sırası: son eklenen en sola yerleşir.
+        header.Controls.Add(badge);
+        header.Controls.Add(label);
+        Controls.Add(header);
+        return badge;
     }
 
     /// <summary>Sütundaki yazıyı, değere göre renk alan bir rozet içinde gösterir.</summary>
@@ -141,6 +209,7 @@ public abstract class RecordListControl<T> : XtraUserControl where T : class
         int? selectedId = SelectedRecord is { } selected ? GetId(selected) : null;
 
         Ui.TryRun(this, () => _grid.DataSource = LoadRecords());
+        LeaveGroupHeader();
 
         for (int row = 0; row < _view.DataRowCount; row++)
         {
@@ -205,6 +274,13 @@ public abstract class RecordListControl<T> : XtraUserControl where T : class
         return avatar;
     }
 
+    /// <summary>Liste yenilenince ilk grup başlığı yerine ilk kayıt seçilir.</summary>
+    private void LeaveGroupHeader()
+    {
+        if (_view.DataRowCount > 0 && !_view.IsDataRow(_view.FocusedRowHandle))
+            _view.FocusedRowHandle = 0;
+    }
+
     private void PrepareView()
     {
         GridStyle.Prepare(_view);
@@ -220,8 +296,8 @@ public abstract class RecordListControl<T> : XtraUserControl where T : class
         _view.FocusedRowObjectChanged += (_, _) => UpdateButtons();
         _view.DoubleClick += (_, e) =>
         {
-            // Başlığa yapılan çift tıklama sayılmaz.
-            if (e is MouseEventArgs mouse && _view.CalcHitInfo(mouse.Location).InRow)
+            // Sütun ya da grup başlığına yapılan çift tıklama sayılmaz.
+            if (e is MouseEventArgs mouse && _view.CalcHitInfo(mouse.Location).InDataRow)
                 OnRecordDoubleClick();
         };
     }

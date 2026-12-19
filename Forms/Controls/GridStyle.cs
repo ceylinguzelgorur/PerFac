@@ -33,7 +33,9 @@ public static class GridStyle
 
     /// <summary>Hücredeki yazıyı renkli bir rozet içinde gösterir.</summary>
     /// <param name="getFill">Değere göre rozetin rengi; null dönerse hücre olduğu gibi kalır.</param>
-    public static void AddBadge(GridView view, GridColumn column, Func<object?, Color?> getFill)
+    /// <param name="textColor">Yazı rengi; verilmezse koyu yazılır.</param>
+    public static void AddBadge(GridView view, GridColumn column, Func<object?, Color?> getFill,
+        Color? textColor = null)
     {
         column.AppearanceCell.TextOptions.HAlignment = HorzAlignment.Center;
         column.AppearanceHeader.TextOptions.HAlignment = HorzAlignment.Center;
@@ -44,7 +46,8 @@ public static class GridStyle
                 return;
 
             e.Appearance.FillRectangle(e.Cache, e.Bounds); // Satırın kendi zemini (seçili, üstüne gelinmiş...)
-            Badge.Draw(e.Cache.Graphics, e.Bounds, e.DisplayText, fill, e.Appearance.GetFont());
+            Badge.Draw(e.Cache.Graphics, e.Bounds, e.DisplayText, fill,
+                textColor ?? AppTheme.BadgeText, e.Appearance.GetFont());
             e.Handled = true;
         };
     }

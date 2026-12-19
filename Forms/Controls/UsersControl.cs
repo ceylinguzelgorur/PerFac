@@ -1,40 +1,66 @@
 using DevExpress.XtraEditors;
+using DevExpress.XtraGrid.Columns;
 using PerFac.Models;
 using PerFac.Services;
 
 namespace PerFac.Forms.Controls;
 
-/// <summary>Admin'in personel listesi. Ortak listeye departman filtresi ve geçici şifre ekler.</summary>
+/// <summary>
+/// Admin'in personel listesi. Departmana göre gruplanır; satırda kalan izin rozeti ve "Kartı Gör" düğmesi vardır.
+/// </summary>
 public class UsersControl : ManagedListControl<User>
 {
     private readonly IUserService _userService;
     private readonly IDepartmentService _departmentService;
+    private readonly ILeaveService _leaveService;
+    private readonly IProfileService _profileService;
     private readonly User _caller;
+    private readonly Badge _summary;
+    private readonly SimpleButton _passwordButton;
     private readonly LookUpEdit _departmentFilter = new() { Width = 160 };
 
-    public UsersControl(IUserService userService, IDepartmentService departmentService, User caller)
+    // Kişinin Id'si ve bu yıl kalan yıllık izni. Admin hesapları ve pasif personel burada yoktur.
+    private Dictionary<int, int> _remainingDays = [];
+
+    public UsersControl(IUserService userService, IDepartmentService departmentService, ILeaveService leaveService,
+        IProfileService profileService, User caller)
     {
         _userService = userService;
         _departmentService = departmentService;
+        _leaveService = leaveService;
+        _profileService = profileService;
         _caller = caller;
 
         AddAvatarColumn(u => u);
         AddWrappingColumn(nameof(User.FullName), "Ad soyad", 190);
-        AddColumn(nameof(User.Username), "Kullanıcı adı", 120);
-        AddWrappingColumn($"{nameof(User.Department)}.{nameof(Department.Name)}", "Departman", 150);
+        AddColumn(nameof(User.Username), "Kullanıcı adı", 110);
         AddColumn(nameof(User.Role), "Rol", 80);
+        GridColumn remaining = AddCalculatedColumn("RemainingDays", "Kalan izin", 125, typeof(int),
+            u => _remainingDays.TryGetValue(u.Id, out int days) ? days : null);
+        AddBadge(remaining, value => value is int days ? GetBalanceColor(days) : null);
         AddActiveColumn(nameof(User.IsActive));
+        AddButtonColumn("Kartı Gör", 110, u => u.Role == UserRole.Employee, ShowCard);
 
-        AddButton("Geçici şifre ver", AppIcons.Key, ResetSelectedPassword, width: 150);
+        GridColumn department = AddColumn($"{nameof(User.Department)}.{nameof(Department.Name)}", "Departman");
+        GroupBy(department, "{0} kişi");
+        SearchIn(nameof(User.FullName), nameof(User.Username), department.FieldName);
+
+        _passwordButton = AddButton("Geçici şifre ver", AppIcons.Key, ResetSelectedPassword, width: 150);
         AddToToolbar(_departmentFilter);
+        _summary = AddTitle("Personeller");
     }
 
     protected override List<User> LoadRecords()
     {
         List<User> users = _userService.GetAll(_caller);
-        return _departmentFilter.EditValue is int id && id != FilterOption.All
-            ? users.Where(u => u.DepartmentId == id).ToList()
-            : users;
+        if (_departmentFilter.EditValue is int id && id != FilterOption.All)
+            users = users.Where(u => u.DepartmentId == id).ToList();
+        _remainingDays = _leaveService.GetAllBalances(_caller, DateTime.Today.Year)
+            .ToDictionary(b => b.Employee.Id, b => b.Balance.RemainingDays);
+
+        // Listede görünen gruplar ve kişiler sayılır; filtre değişince rozet de değişir.
+        _summary.Text = $"{users.Select(u => u.DepartmentId).Distinct().Count()} Departman • {users.Count} Personel";
+        return users;
     }
 
     protected override EditForm CreateEditForm(User? record) =>
@@ -50,8 +76,12 @@ public class UsersControl : ManagedListControl<User>
 
     protected override void Deactivate(User record) => _userService.Deactivate(_caller, record.Id);
 
-    protected override string? GetDisplayText(object? value) =>
-        value is UserRole role ? Ui.GetRoleName(role) : base.GetDisplayText(value);
+    protected override string? GetDisplayText(object? value) => value switch
+    {
+        UserRole role => Ui.GetRoleName(role),
+        int days => $"{days} gün",
+        _ => base.GetDisplayText(value)
+    };
 
     protected override void FillFilters()
     {
@@ -63,6 +93,26 @@ public class UsersControl : ManagedListControl<User>
         _departmentFilter.EditValue = FilterOption.All;
         _departmentFilter.EditValueChanged += (_, _) => ReloadRecords();
     }
+
+    protected override void UpdateButtons()
+    {
+        base.UpdateButtons();
+        _passwordButton.Enabled = SelectedRecord != null;
+    }
+
+    private static Color GetBalanceColor(int remainingDays) => remainingDays switch
+    {
+        <= 0 => AppTheme.Danger,
+        <= 3 => AppTheme.Warning,
+        _ => AppTheme.Success
+    };
+
+    /// <summary>Kartın verisini servis verir; yetkiyi de o denetler.</summary>
+    private void ShowCard(User user) => Ui.TryRun(this, () =>
+    {
+        using var form = new PersonCardForm(_profileService.GetForAdmin(_caller, user.Id));
+        form.ShowDialog(this);
+    });
 
     private void ResetSelectedPassword()
     {

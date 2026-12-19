@@ -169,7 +169,8 @@ public class MainForm : AppForm
 
     private Control CreateScreen(AppScreen screen) => screen switch
     {
-        AppScreen.Employees => new UsersControl(_userService, _departmentService, _user),
+        AppScreen.Employees => new UsersControl(
+            _userService, _departmentService, _leaveService, _profileService, _user),
         AppScreen.Departments => new DepartmentsControl(_departmentService, _user),
         AppScreen.LeaveApprovals => new LeaveApprovalsControl(
             _leaveService, _documentService, _summaryService, _user),
@@ -182,7 +183,7 @@ public class MainForm : AppForm
 
     private static string GetTitle(AppScreen screen) => screen switch
     {
-        AppScreen.Employees => "Personel",
+        AppScreen.Employees => "Personeller",
         AppScreen.Departments => "Departmanlar",
         AppScreen.LeaveApprovals => "İzin onayları",
         AppScreen.Documents => "Evraklar",

@@ -9,4 +9,7 @@ public interface IProfileService
     /// Çağıranın kendi kartı. Başka kişinin Id'si istenemez; böylece personel yalnızca kendi kaydını görür (İZ10).
     /// </summary>
     EmployeeProfile GetOwn(User caller);
+
+    /// <summary>Admin: seçilen personelin kartı, bütün izin geçmişiyle birlikte. Yalnızca okur.</summary>
+    EmployeeProfile GetForAdmin(User caller, int employeeId);
 }

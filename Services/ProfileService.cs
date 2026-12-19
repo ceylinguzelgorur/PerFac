@@ -1,4 +1,5 @@
 using PerFac.Data.Repositories;
+using PerFac.Exceptions;
 using PerFac.Models;
 
 namespace PerFac.Services;
@@ -29,5 +30,19 @@ public class ProfileService : IProfileService
             LeaveBalance.Calculate(employee, requests, DateTime.Today.Year),
             requests.OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
                 .Take(RecentRequestCount).ToList());
+    }
+
+    public EmployeeProfile GetForAdmin(User caller, int employeeId)
+    {
+        AdminGuard.EnsureAdmin(_users, caller);
+        if (_users.GetById(employeeId) is not Employee employee)
+            throw new BusinessRuleException("Personel bulunamadı.");
+
+        List<LeaveRequest> requests = _leaveRequests.GetByEmployee(employee.Id);
+        return new EmployeeProfile(
+            employee,
+            _departments.GetById(employee.DepartmentId)?.Name ?? string.Empty,
+            LeaveBalance.Calculate(employee, requests, DateTime.Today.Year),
+            requests);
     }
 }
