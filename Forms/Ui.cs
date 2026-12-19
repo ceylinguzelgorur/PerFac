@@ -72,6 +72,10 @@ public static class Ui
     public static string DescribeDates(LeaveRequest request) =>
         $"{request.StartDate:dd.MM.yyyy} - {request.EndDate:dd.MM.yyyy}";
 
+    /// <summary>Dar yerler için: yıl yalnızca sonda yazar.</summary>
+    public static string DescribeShortDates(LeaveRequest request) =>
+        $"{request.StartDate:dd.MM} - {request.EndDate:dd.MM.yyyy}";
+
     public static string GetDocumentTypeName(DocumentType type) => DocumentTypes.GetName(type);
 
     public static string GetAuditActionName(AuditAction action) => action switch

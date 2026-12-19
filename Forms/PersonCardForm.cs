@@ -15,16 +15,17 @@ public class PersonCardForm : AppForm
         MinimizeBox = false;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.CenterParent;
-        Padding = new Padding(16);
 
         var closeButton = new SimpleButton { Text = "Kapat", Dock = DockStyle.Right, Width = 110 };
         closeButton.Click += (_, _) => Close();
         CancelButton = closeButton; // Esc de pencereyi kapatır.
 
-        var bottom = new Panel { Dock = DockStyle.Bottom, Height = 44, Padding = new Padding(0, 10, 4, 0) };
+        var bottom = new BackdropPanel { Dock = DockStyle.Bottom, Height = 44, Padding = new Padding(0, 10, 4, 0) };
         bottom.Controls.Add(closeButton);
-        Controls.Add(new PersonCardView(profile, profile.RecentRequests));
-        Controls.Add(bottom);
+        var body = new BackdropPanel { Dock = DockStyle.Fill, Padding = new Padding(16) };
+        body.Controls.Add(new PersonCardView(profile, profile.RecentRequests));
+        body.Controls.Add(bottom);
+        Controls.Add(body);
 
         ScaleToScreen();
     }

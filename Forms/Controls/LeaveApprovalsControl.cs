@@ -31,7 +31,7 @@ public class LeaveApprovalsControl : LeaveListControl
         _caller = caller;
 
         AddAvatarColumn(r => r.Employee);
-        AddWrappingColumn($"{nameof(LeaveRequest.Employee)}.{nameof(Employee.FullName)}", "Personel", 150);
+        AddWrappingColumn($"{nameof(LeaveRequest.Employee)}.{nameof(Employee.FullName)}", "Personel", 175);
         AddLeaveColumns();
         AddColumn($"{nameof(LeaveRequest.Document)}.{nameof(Document.FileName)}", "Rapor", 100);
 

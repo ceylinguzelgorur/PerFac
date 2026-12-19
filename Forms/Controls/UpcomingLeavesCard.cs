@@ -36,7 +36,7 @@ public class UpcomingLeavesCard : CardPanel
     }
 
     private static string DescribeLeave(LeaveRequest request) =>
-        $"{request.StartDate:dd.MM} - {request.EndDate:dd.MM.yyyy} · {Ui.GetLeaveKindName(request.LeaveKind)}";
+        $"{Ui.DescribeShortDates(request)} · {Ui.GetLeaveKindName(request.LeaveKind)}";
 
     private static GridControl CreateGrid(List<Row> rows, Action<LeaveRequest> onDetail)
     {

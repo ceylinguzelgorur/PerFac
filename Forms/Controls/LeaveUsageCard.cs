@@ -24,6 +24,6 @@ public class LeaveUsageCard : CardPanel
             $"{balance.TotalDays} günün {balance.UsedDays} günü kullanıldı veya bekliyor.",
             0, 30, AppTheme.MutedText));
         Controls.Add(Ui.CreateText($"{balance.RemainingDays} gün", 13, 46, AppTheme.Accent));
-        Controls.Add(Ui.CreateText($"{balance.Year} kalan yıllık izin", 1, 28, AppTheme.Text));
+        Controls.Add(Ui.CreateText($"{balance.Year} kalan yıllık izin", 2, 30, AppTheme.Heading));
     }
 }

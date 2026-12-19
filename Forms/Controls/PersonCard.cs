@@ -9,6 +9,9 @@ namespace PerFac.Forms.Controls;
 /// <summary>Kişi kartı: büyük avatar, ad, departman ve rol, küçük ikonlu düğmeler ve iletişim bilgileri.</summary>
 public class PersonCard : CardPanel
 {
+    // Bundan uzun bir soyadı büyük yazıyla karta sığmaz.
+    private const int LongWordLength = 16;
+
     private readonly Bitmap _avatar;
     private readonly FlowLayoutPanel _buttons = new()
     {
@@ -24,7 +27,8 @@ public class PersonCard : CardPanel
         _avatar = Avatars.Create(employee, 192); // Yüksek ekran ölçeğinde de net kalsın diye büyük çizilir.
         Padding = new Padding(22, 22, 22, 16);
 
-        LabelControl name = CreateCentered(employee.FullName, 5, AppTheme.Heading);
+        LabelControl name = CreateCentered(employee.FullName,
+            employee.FullName.Split(' ').Max(w => w.Length) > LongWordLength ? 2 : 5, AppTheme.Heading);
         LabelControl role = CreateCentered($"{profile.DepartmentName} · {Ui.GetRoleName(employee.Role)}", 0,
             AppTheme.Accent);
 
