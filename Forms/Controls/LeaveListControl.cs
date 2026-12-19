@@ -3,17 +3,18 @@ using PerFac.Models;
 
 namespace PerFac.Forms.Controls;
 
-/// <summary>İzin listelerinin ortak üst sınıfı: ortak sütunlar, Türkçe adlar ve renkli durum yazısı.</summary>
+/// <summary>İzin listelerinin ortak üst sınıfı: ortak sütunlar, Türkçe adlar ve renkli durum hücresi.</summary>
 public abstract class LeaveListControl : RecordListControl<LeaveRequest>
 {
     protected void AddLeaveColumns()
     {
-        AddColumn(nameof(LeaveRequest.LeaveKind), "İzin türü");
-        AddColumn(nameof(LeaveRequest.StartDate), "Başlangıç");
-        AddColumn(nameof(LeaveRequest.EndDate), "Bitiş");
-        AddColumn(nameof(LeaveRequest.DayCount), "Gün sayısı");
-        AddColumn(nameof(LeaveRequest.Status), "Durum");
-        AddColumn(nameof(LeaveRequest.Reason), "Açıklama");
+        AddColumn(nameof(LeaveRequest.LeaveKind), "İzin türü", 95);
+        AddColumn(nameof(LeaveRequest.StartDate), "Başlangıç", 90);
+        AddColumn(nameof(LeaveRequest.EndDate), "Bitiş", 90);
+        AddColumn(nameof(LeaveRequest.DayCount), "Gün", 50).AppearanceCell.TextOptions.HAlignment =
+            HorzAlignment.Center;
+        AddLeaveStatusRules(AddColumn(nameof(LeaveRequest.Status), "Durum", 100));
+        AddColumn(nameof(LeaveRequest.Reason), "Açıklama", 170);
     }
 
     protected override int GetId(LeaveRequest record) => record.Id;
@@ -25,10 +26,4 @@ public abstract class LeaveListControl : RecordListControl<LeaveRequest>
         DateTime date => date.ToString("dd.MM.yyyy"),
         _ => null
     };
-
-    protected override void StyleCell(LeaveRequest record, object? value, AppearanceObject appearance)
-    {
-        if (value is LeaveStatus status)
-            AppTheme.StyleBadge(appearance, AppTheme.GetStatusColor(status));
-    }
 }

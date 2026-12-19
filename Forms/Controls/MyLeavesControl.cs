@@ -18,9 +18,10 @@ public class MyLeavesControl : LeaveListControl
         _caller = caller;
 
         AddLeaveColumns();
-        AddColumn(nameof(LeaveRequest.AdminComment), "Red gerekçesi");
+        AddColumn(nameof(LeaveRequest.AdminComment), "Red gerekçesi", 150);
 
-        AddButton("Yeni talep", AppIcons.Add, () => ShowEditForm(() => new LeaveRequestForm(_leaveService, _caller)));
+        AddButton("Yeni talep", AppIcons.Add, () => ShowEditForm(() => new LeaveRequestForm(_leaveService, _caller)),
+            isPrimary: true);
         _cancelButton = AddButton("İptal et", AppIcons.Cancel, CancelSelected);
         AddToToolbar(_balance);
     }

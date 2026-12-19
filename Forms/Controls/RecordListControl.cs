@@ -1,10 +1,13 @@
 using DevExpress.Utils;
 using DevExpress.Utils.Svg;
 using DevExpress.XtraEditors;
+using DevExpress.XtraEditors.Controls;
+using DevExpress.XtraEditors.Repository;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
+using PerFac.Models;
 
 namespace PerFac.Forms.Controls;
 
@@ -14,13 +17,17 @@ namespace PerFac.Forms.Controls;
 /// </summary>
 public abstract class RecordListControl<T> : XtraUserControl where T : class
 {
+    private const int AvatarSize = 26;
+
+    // Aynı kişinin avatarı bir kez çizilir; ekran kapanınca hepsi bırakılır.
+    private readonly Dictionary<int, Bitmap> _avatars = [];
     private readonly GridControl _grid = new() { Dock = DockStyle.Fill };
     private readonly GridView _view;
     private readonly FlowLayoutPanel _toolbar = new()
     {
         Dock = DockStyle.Top,
         AutoSize = true,
-        Padding = new Padding(8)
+        Padding = new Padding(12, 10, 12, 2)
     };
 
     protected RecordListControl()
@@ -29,10 +36,13 @@ public abstract class RecordListControl<T> : XtraUserControl where T : class
         _grid.MainView = _view;
         PrepareView();
 
-        Controls.Add(_grid);
+        // Tablo, lavanta zeminde beyaz bir kart gibi dursun diye kenar boşluğu bırakılır.
+        var frame = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 8, 16, 16) };
+        frame.Controls.Add(_grid);
+        Controls.Add(frame);
         Controls.Add(_toolbar);
 
-        var search = new SearchControl { Client = _grid, Width = 180 };
+        var search = new SearchControl { Client = _grid, Width = 190 };
         search.Properties.NullValuePrompt = "Ara...";
         AddToToolbar(search);
     }
@@ -62,13 +72,69 @@ public abstract class RecordListControl<T> : XtraUserControl where T : class
     {
     }
 
-    protected GridColumn AddColumn(string fieldName, string caption) =>
-        _view.Columns.AddVisible(fieldName, caption);
-
-    protected SimpleButton AddButton(string text, SvgImage icon, Action onClick, int width = 105)
+    /// <param name="width">Sütunun diğerlerine göre genişliği; boş alan bu oranla paylaşılır.</param>
+    protected GridColumn AddColumn(string fieldName, string caption, int width = 100)
     {
-        var button = new SimpleButton { Text = text, Width = width };
+        GridColumn column = _view.Columns.AddVisible(fieldName, caption);
+        column.Width = width;
+        column.MinWidth = Math.Min(width, 70);
+        return column;
+    }
+
+    /// <summary>Ad gibi kesilmemesi gereken metinler için: sığmazsa satır büyür, yazı alt satıra geçer.</summary>
+    protected GridColumn AddWrappingColumn(string fieldName, string caption, int width)
+    {
+        GridColumn column = AddColumn(fieldName, caption, width);
+        var editor = new RepositoryItemMemoEdit { WordWrap = true, ScrollBars = ScrollBars.None };
+        _grid.RepositoryItems.Add(editor);
+        column.ColumnEdit = editor;
+        column.AppearanceCell.TextOptions.VAlignment = VertAlignment.Center;
+        return column;
+    }
+
+    /// <summary>Satırdaki kişinin baş harfli yuvarlak resmini gösteren dar sütun.</summary>
+    protected void AddAvatarColumn(Func<T, User?> getUser)
+    {
+        // Resim kayıtta durmaz; değeri aşağıdaki olaydan gelen bağsız (unbound) bir sütundur.
+        GridColumn column = AddColumn("Avatar", " ", 48);
+        column.UnboundDataType = typeof(Image);
+        column.OptionsColumn.FixedWidth = true;
+        column.OptionsColumn.AllowSort = DefaultBoolean.False;
+        var editor = new RepositoryItemPictureEdit { SizeMode = PictureSizeMode.Clip, NullText = " " };
+        _grid.RepositoryItems.Add(editor);
+        column.ColumnEdit = editor;
+        _view.CustomUnboundColumnData += (_, e) =>
+        {
+            if (e.Column == column && e.IsGetData && e.Row is T record && getUser(record) is { } user)
+                e.Value = GetAvatar(user);
+        };
+    }
+
+    /// <summary>Koşullu biçimlendirme: sütundaki değer eşitse hücre verilen renkle dolar, yazı koyu kalır.</summary>
+    protected void AddStatusRule(GridColumn column, object value, Color fill)
+    {
+        var rule = new FormatConditionRuleValue { Condition = FormatCondition.Equal, Value1 = value };
+        AppTheme.StyleBadge(rule.Appearance, fill);
+        rule.Appearance.Options.HighPriority = true; // Satır seçiliyken de durum rengi görünsün.
+        _view.FormatRules.Add(new GridFormatRule { Column = column, Rule = rule });
+        column.AppearanceCell.TextOptions.HAlignment = HorzAlignment.Center;
+        column.AppearanceHeader.TextOptions.HAlignment = HorzAlignment.Center;
+    }
+
+    /// <summary>İzin durumu gösteren her listede aynı renkler.</summary>
+    protected void AddLeaveStatusRules(GridColumn column)
+    {
+        foreach (LeaveStatus status in Enum.GetValues<LeaveStatus>())
+            AddStatusRule(column, status, AppTheme.GetStatusColor(status));
+    }
+
+    protected SimpleButton AddButton(string text, SvgImage icon, Action onClick, int width = 100,
+        bool isPrimary = false)
+    {
+        var button = new SimpleButton { Text = text, Size = new Size(width, 32) };
         Ui.SetIcon(button, icon);
+        if (isPrimary)
+            AppTheme.MakePrimary(button);
         button.Click += (_, _) => onClick();
         AddToToolbar(button);
         return button;
@@ -132,6 +198,24 @@ public abstract class RecordListControl<T> : XtraUserControl where T : class
     {
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (!disposing)
+            return;
+
+        foreach (Bitmap avatar in _avatars.Values)
+            avatar.Dispose();
+        _avatars.Clear();
+    }
+
+    private Bitmap GetAvatar(User user)
+    {
+        if (!_avatars.TryGetValue(user.Id, out Bitmap? avatar))
+            _avatars[user.Id] = avatar = Avatars.Create(user, LogicalToDeviceUnits(AvatarSize));
+        return avatar;
+    }
+
     private void PrepareView()
     {
         _view.OptionsBehavior.AutoPopulateColumns = false; // Yalnızca AddColumn ile eklenen alanlar görünür.
@@ -142,7 +226,17 @@ public abstract class RecordListControl<T> : XtraUserControl where T : class
         _view.OptionsCustomization.AllowFilter = false;
         _view.OptionsMenu.EnableColumnMenu = false;
         _view.OptionsSelection.EnableAppearanceFocusedCell = false;
-        _view.FocusRectStyle = DrawFocusRectStyle.RowFocus;
+        _view.FocusRectStyle = DrawFocusRectStyle.None;
+        _view.OptionsView.ShowIndicator = false;
+        _view.OptionsView.ShowVerticalLines = DefaultBoolean.False;
+        _view.OptionsView.RowAutoHeight = true;
+        _view.OptionsView.EnableAppearanceEvenRow = true;
+        _view.OptionsSelection.EnableAppearanceHotTrackedRow = DefaultBoolean.True;
+        _view.RowHeight = 34;
+        _view.Appearance.EvenRow.BackColor = AppTheme.EvenRow;
+        _view.Appearance.HotTrackedRow.BackColor = AppTheme.Background;
+        _view.Appearance.HeaderPanel.ForeColor = AppTheme.AccentDark;
+        _view.Appearance.HeaderPanel.FontStyleDelta = FontStyle.Bold;
 
         _view.CustomColumnDisplayText += (_, e) =>
             e.DisplayText = GetDisplayText(e.Value) ?? e.DisplayText;

@@ -15,7 +15,8 @@ public class DocumentsControl : DocumentListControl
     {
         _userService = userService;
 
-        AddColumn($"{nameof(Document.Employee)}.{nameof(Employee.FullName)}", "Personel");
+        AddAvatarColumn(d => d.Employee);
+        AddWrappingColumn($"{nameof(Document.Employee)}.{nameof(Employee.FullName)}", "Personel", 160);
         AddDocumentColumns();
         AddToToolbar(_employeeFilter);
         AddMissingLabel();

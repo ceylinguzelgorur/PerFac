@@ -14,7 +14,7 @@ public class DepartmentsControl : ManagedListControl<Department>
         _departmentService = departmentService;
         _caller = caller;
 
-        AddColumn(nameof(Department.Name), "Departman adı");
+        AddWrappingColumn(nameof(Department.Name), "Departman adı", 400);
         AddActiveColumn(nameof(Department.IsActive));
     }
 

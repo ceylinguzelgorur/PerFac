@@ -18,13 +18,14 @@ public class UsersControl : ManagedListControl<User>
         _departmentService = departmentService;
         _caller = caller;
 
-        AddColumn(nameof(User.FullName), "Ad soyad");
-        AddColumn(nameof(User.Username), "Kullanıcı adı");
-        AddColumn($"{nameof(User.Department)}.{nameof(Department.Name)}", "Departman");
-        AddColumn(nameof(User.Role), "Rol");
+        AddAvatarColumn(u => u);
+        AddWrappingColumn(nameof(User.FullName), "Ad soyad", 190);
+        AddColumn(nameof(User.Username), "Kullanıcı adı", 120);
+        AddWrappingColumn($"{nameof(User.Department)}.{nameof(Department.Name)}", "Departman", 150);
+        AddColumn(nameof(User.Role), "Rol", 80);
         AddActiveColumn(nameof(User.IsActive));
 
-        AddButton("Geçici şifre ver", AppIcons.Key, ResetSelectedPassword, width: 140);
+        AddButton("Geçici şifre ver", AppIcons.Key, ResetSelectedPassword, width: 150);
         AddToToolbar(_departmentFilter);
     }
 

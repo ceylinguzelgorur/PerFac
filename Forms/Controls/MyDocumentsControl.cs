@@ -12,7 +12,8 @@ public class MyDocumentsControl : DocumentListControl
     public MyDocumentsControl(IDocumentService documentService, User caller) : base(documentService, caller)
     {
         AddDocumentColumns();
-        AddButton("Yükle", AppIcons.Upload, () => ShowEditForm(() => new DocumentUploadForm(DocumentService, Caller)));
+        AddButton("Yükle", AppIcons.Upload, () => ShowEditForm(() => new DocumentUploadForm(DocumentService, Caller)),
+            isPrimary: true);
         _deleteButton = AddButton("Sil", AppIcons.Delete, DeleteSelected);
         AddMissingLabel();
     }

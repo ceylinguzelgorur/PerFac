@@ -1,6 +1,7 @@
 using DevExpress.Utils;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Repository;
+using DevExpress.XtraGrid.Columns;
 
 namespace PerFac.Forms.Controls;
 
@@ -15,7 +16,7 @@ public abstract class ManagedListControl<T> : RecordListControl<T> where T : cla
 
     protected ManagedListControl()
     {
-        AddButton("Ekle", AppIcons.Add, () => ShowEditForm(() => CreateEditForm(null)));
+        AddButton("Ekle", AppIcons.Add, () => ShowEditForm(() => CreateEditForm(null)), isPrimary: true);
         _editButton = AddButton("Düzenle", AppIcons.Edit, EditSelected);
         _toggleButton = AddButton("Pasife al", AppIcons.Deactivate, ToggleSelected);
     }
@@ -31,25 +32,24 @@ public abstract class ManagedListControl<T> : RecordListControl<T> where T : cla
 
     protected abstract void Deactivate(T record);
 
-    /// <summary>Onay kutusu yerine renkli "Aktif / Pasif" yazısı gösteren sütun.</summary>
-    protected void AddActiveColumn(string fieldName) =>
-        AddColumn(fieldName, "Aktif mi").ColumnEdit = new RepositoryItemTextEdit();
+    /// <summary>Onay kutusu yerine renkli "Aktif / Pasif" hücresi gösteren sütun.</summary>
+    protected void AddActiveColumn(string fieldName)
+    {
+        GridColumn column = AddColumn(fieldName, "Durum", 90);
+        column.ColumnEdit = new RepositoryItemTextEdit();
+        AddStatusRule(column, true, AppTheme.Success);
+        AddStatusRule(column, false, AppTheme.Neutral);
+    }
 
     protected override string? GetDisplayText(object? value) =>
         value is bool isActive ? (isActive ? "Aktif" : "Pasif") : null;
 
     protected override void StyleCell(T record, object? value, AppearanceObject appearance)
     {
-        if (!IsActive(record))
+        if (!IsActive(record) && value is not bool) // Durum hücresinin rengi AddActiveColumn'dan gelir.
         {
             appearance.ForeColor = AppTheme.MutedText;
             appearance.FontStyleDelta = FontStyle.Italic;
-        }
-
-        if (value is bool isActive)
-        {
-            appearance.ForeColor = isActive ? AppTheme.SuccessText : AppTheme.DangerText;
-            appearance.FontStyleDelta |= FontStyle.Bold;
         }
     }
 

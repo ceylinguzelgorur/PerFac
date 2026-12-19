@@ -1,4 +1,3 @@
-using DevExpress.Utils;
 using DevExpress.XtraEditors;
 using PerFac.Models;
 using PerFac.Services;
@@ -26,10 +25,11 @@ public abstract class DocumentListControl : RecordListControl<Document>
 
     protected void AddDocumentColumns()
     {
-        AddColumn(nameof(Document.DocumentType), "Evrak türü");
-        AddColumn(nameof(Document.FileName), "Dosya adı");
-        AddColumn(nameof(Document.UploadedAt), "Yüklenme tarihi");
-        AddColumn($"{nameof(Document.LeaveRequest)}.{nameof(LeaveRequest.Status)}", "Bağlı izin");
+        AddColumn(nameof(Document.DocumentType), "Evrak türü", 90);
+        AddColumn(nameof(Document.FileName), "Dosya adı", 200);
+        AddColumn(nameof(Document.UploadedAt), "Yüklenme", 130);
+        AddLeaveStatusRules(
+            AddColumn($"{nameof(Document.LeaveRequest)}.{nameof(LeaveRequest.Status)}", "Bağlı izin", 110));
     }
 
     /// <summary>Eksik evrak yazısını çubuğun sonuna ekler; alt sınıf kendi düğmelerinden sonra çağırır.</summary>
@@ -58,12 +58,6 @@ public abstract class DocumentListControl : RecordListControl<Document>
         DateTime date => date.ToString("dd.MM.yyyy HH:mm"),
         _ => null
     };
-
-    protected override void StyleCell(Document record, object? value, AppearanceObject appearance)
-    {
-        if (value is LeaveStatus status)
-            AppTheme.StyleBadge(appearance, AppTheme.GetStatusColor(status));
-    }
 
     protected override void UpdateButtons()
     {

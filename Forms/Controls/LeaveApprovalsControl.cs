@@ -30,13 +30,14 @@ public class LeaveApprovalsControl : LeaveListControl
         _summaryService = summaryService;
         _caller = caller;
 
-        AddColumn($"{nameof(LeaveRequest.Employee)}.{nameof(Employee.FullName)}", "Personel");
+        AddAvatarColumn(r => r.Employee);
+        AddWrappingColumn($"{nameof(LeaveRequest.Employee)}.{nameof(Employee.FullName)}", "Personel", 150);
         AddLeaveColumns();
-        AddColumn($"{nameof(LeaveRequest.Document)}.{nameof(Document.FileName)}", "Rapor");
+        AddColumn($"{nameof(LeaveRequest.Document)}.{nameof(Document.FileName)}", "Rapor", 100);
 
-        _approveButton = AddButton("Onayla", AppIcons.Activate, ApproveSelected);
+        _approveButton = AddButton("Onayla", AppIcons.Activate, ApproveSelected, isPrimary: true);
         _rejectButton = AddButton("Reddet", AppIcons.Deactivate, RejectSelected);
-        _openReportButton = AddButton("Raporu aç", AppIcons.Open, OpenSelectedReport, width: 115);
+        _openReportButton = AddButton("Raporu aç", AppIcons.Open, OpenSelectedReport, width: 120);
         _summaryButton = AddButton("AI özeti", AppIcons.Ai, SummarizeSelected);
         Controls.Add(_summaryPanel);
     }

@@ -13,6 +13,7 @@ public static class AppTheme
     // Yüzeyler
     public static readonly Color Background = Hex("#F4F1FB");
     public static readonly Color Card = Color.White;
+    public static readonly Color EvenRow = Hex("#FAF8FE");
     public static readonly Color CardBorder = Hex("#E2DBF3");
     public static readonly Color Highlight = Hex("#E7E0F8");
 
@@ -76,13 +77,12 @@ public static class AppTheme
         _ => Neutral
     };
 
-    /// <summary>Durum hücresini her listede aynı dolgu rengi ve kalın koyu yazıyla gösterir.</summary>
+    /// <summary>Durum hücresi: dolgu rengi değişir, yazı her zaman koyu ve kalındır.</summary>
     public static void StyleBadge(AppearanceObject appearance, Color fill)
     {
         appearance.BackColor = fill;
         appearance.ForeColor = Text;
         appearance.FontStyleDelta = FontStyle.Bold;
-        appearance.TextOptions.HAlignment = HorzAlignment.Center;
     }
 
     /// <summary>Ekrandaki asıl işi yapan düğmeyi mor zeminle öne çıkarır.</summary>
