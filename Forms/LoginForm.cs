@@ -1,6 +1,5 @@
 using DevExpress.Utils;
 using DevExpress.XtraEditors;
-using DevExpress.XtraEditors.DXErrorProvider;
 using DevExpress.XtraLayout;
 using PerFac.Forms.Controls;
 using PerFac.Models;
@@ -13,14 +12,14 @@ public class LoginForm : AppForm
     private readonly IAuthService _authService;
     private readonly TextEdit _username = new();
     private readonly TextEdit _password = new();
-    private readonly DXValidationProvider _validator = new() { ValidationMode = ValidationMode.Manual };
+    private readonly FormRules _rules;
 
     public LoginForm(IAuthService authService)
     {
         _authService = authService;
 
         Text = "PerFac - Giriş";
-        ClientSize = new Size(480, 500);
+        ClientSize = new Size(480, 530);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
@@ -44,10 +43,12 @@ public class LoginForm : AppForm
         LayoutControlItem buttonItem = layout.AddItem(string.Empty, loginButton);
         buttonItem.TextVisible = false;
         buttonItem.Padding = new DevExpress.XtraLayout.Utils.Padding(2, 2, 16, 2);
+        var message = new LabelControl { AutoSizeMode = LabelAutoSizeMode.Vertical };
+        layout.AddItem(string.Empty, message).TextVisible = false;
         layout.Root.AddItem(new EmptySpaceItem());
 
         // Kart pencerenin ortasındadır. Dock sırası: son eklenen en üste yerleşir.
-        var card = new CardPanel { Bounds = new Rectangle(50, 36, 380, 420), Padding = new Padding(24, 24, 24, 16) };
+        var card = new CardPanel { Bounds = new Rectangle(50, 36, 380, 450), Padding = new Padding(24, 24, 24, 16) };
         card.Controls.Add(layout);
         LabelControl subtitle = Ui.CreateText("Personel, izin ve evrak yönetimi", 0, 34, AppTheme.MutedText);
         LabelControl title = Ui.CreateText(Ui.AppName, 14, 48, AppTheme.AccentDark);
@@ -65,8 +66,9 @@ public class LoginForm : AppForm
         });
         Controls.Add(card);
 
-        FormRules.Require(_validator, _username, "Kullanıcı adını girin.");
-        FormRules.Require(_validator, _password, "Şifreyi girin.");
+        _rules = new FormRules(message, " ");
+        _rules.Require(_username, "Kullanıcı adını girin.");
+        _rules.Require(_password, "Şifreyi girin.");
 
         ScaleToScreen();
     }
@@ -77,7 +79,7 @@ public class LoginForm : AppForm
     protected override void Dispose(bool disposing)
     {
         if (disposing)
-            _validator.Dispose();
+            _rules.Dispose();
         base.Dispose(disposing);
     }
 
@@ -91,7 +93,7 @@ public class LoginForm : AppForm
 
     private void Login()
     {
-        if (!_validator.Validate())
+        if (!_rules.Validate())
             return;
 
         User? user = null;

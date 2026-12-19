@@ -21,10 +21,10 @@ public class RejectLeaveForm : EditForm
         _comment.Properties.MaxLength = LeaveRequest.MaxCommentLength;
 
         AddInfo($"{request.Employee?.FullName}, {Ui.GetLeaveKindName(request.LeaveKind)}, {Ui.DescribeDates(request)}");
-        AddField("Red gerekçesi", _comment);
+        AddField("Red gerekçesi", _comment, isRequired: true);
         AddButtons("Reddet", AppIcons.Deactivate);
 
-        FormRules.Require(Validator, _comment, "Red gerekçesini yazın.");
+        Rules.Require(_comment, "Red gerekçesini yazın.");
     }
 
     protected override void SaveRecord() => _leaveService.Reject(_caller, _request.Id, _comment.Text);

@@ -23,10 +23,10 @@ public class DepartmentForm : EditForm
         _name.Properties.MaxLength = Department.MaxNameLength;
         _name.Text = department?.Name ?? string.Empty;
 
-        AddField("Departman adı", _name);
+        AddField("Departman adı", _name, isRequired: true);
         AddButtons();
 
-        FormRules.Require(Validator, _name, "Departman adını girin.");
+        Rules.Require(_name, "Departman adını girin.");
     }
 
     protected override void SaveRecord()

@@ -22,7 +22,7 @@ public class UserForm : EditForm
 
     /// <param name="user">Düzenlenecek kullanıcı; yeni kayıt için null.</param>
     public UserForm(IUserService userService, User caller, User? user, List<Department> departments)
-        : base(user == null ? "Personel ekle" : "Personeli düzenle", new Size(480, 440))
+        : base(user == null ? "Personel ekle" : "Personeli düzenle", new Size(480, 465))
     {
         _userService = userService;
         _caller = caller;
@@ -31,14 +31,14 @@ public class UserForm : EditForm
         PrepareEditors(departments);
         FillFields();
 
-        AddField("Ad", _firstName);
-        AddField("Soyad", _lastName);
-        AddField("Kullanıcı adı", _username);
-        AddField("E-posta", _email);
-        AddField("Telefon (isteğe bağlı)", _phone);
-        AddField("Departman", _department);
-        AddField("Rol", _role);
-        AddField("İşe giriş tarihi", _hireDate);
+        AddField("Ad", _firstName, isRequired: true);
+        AddField("Soyad", _lastName, isRequired: true);
+        AddField("Kullanıcı adı", _username, isRequired: true);
+        AddField("E-posta", _email, isRequired: true);
+        AddField("Telefon", _phone);
+        AddField("Departman", _department, isRequired: true);
+        AddField("Rol", _role, isRequired: true);
+        AddField("İşe giriş tarihi", _hireDate, isRequired: true);
         if (user == null)
             AddInfo("Yeni personele geçici şifre verilir; ilk girişte değiştirmesi zorunludur.");
         AddButtons();
@@ -89,17 +89,17 @@ public class UserForm : EditForm
 
     private void AddRules()
     {
-        FormRules.Require(Validator, _firstName, "Adı girin.");
-        FormRules.Require(Validator, _lastName, "Soyadı girin.");
-        FormRules.Must(Validator, _username, () => User.IsValidUsername(_username.Text.Trim()),
+        Rules.Require(_firstName, "Adı girin.");
+        Rules.Require(_lastName, "Soyadı girin.");
+        Rules.Must(_username, () => User.IsValidUsername(_username.Text.Trim()),
             "Kullanıcı adını girin. Yalnızca İngilizce harfler, rakam, nokta, tire ve alt çizgi kullanılabilir.");
-        FormRules.Must(Validator, _email, () => User.IsValidEmail(_email.Text.Trim()),
+        Rules.Must(_email, () => User.IsValidEmail(_email.Text.Trim()),
             "Geçerli bir e-posta adresi girin.");
-        FormRules.Must(Validator, _phone,
+        Rules.Must(_phone,
             () => string.IsNullOrWhiteSpace(_phone.Text) || User.IsValidPhone(_phone.Text.Trim()),
             "Geçerli bir telefon numarası girin (örnek: 0532 123 45 67).");
-        FormRules.Must(Validator, _department, () => _department.EditValue is int, "Departman seçin.");
-        FormRules.Must(Validator, _hireDate,
+        Rules.Must(_department, () => _department.EditValue is int, "Departman seçin.");
+        Rules.Must(_hireDate,
             () => _hireDate.EditValue is DateTime date && User.IsValidHireDate(date),
             "Geçerli bir tarih seçin; bugünden sonra olamaz.");
     }

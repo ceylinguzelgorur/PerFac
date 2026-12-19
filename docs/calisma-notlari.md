@@ -367,6 +367,8 @@ Bu adımda iş kuralları ve veritabanı şeması değişmedi. Ekranların gör�
 | Listeler | `GridControl` + `GridFormatRule` | "Durum" hücresi renklenir. Renge ek olarak durum yazıyla da görünür |
 | Listeler | `SearchControl` | Arama kutusu önceden vardı, korundu |
 | Listeler | `RepositoryItemMemoEdit` + `RowAutoHeight` | Uzun adlar kesilmez, alt satıra geçer |
+| Formlar (personel, departman, izin, red, evrak, şifre) | `LayoutControl` (`EditForm`) | Ad ve kutular kendiliğinden hizalanır; zorunlu alanın adında kırmızı `*` vardır |
+| Formlar ve giriş | `DXValidationProvider` (`FormRules`) | Hatalı alanın yanına simge koyar. Simgeyi içeride `DXErrorProvider` ile çizer, bu yüzden ayrıca eklenmedi |
 | Profilim | `PersonCard`, `RecentLeavesCard`, `StatusBadge` | Kişi bilgileri ve son 5 izin talebi; hepsi salt okunur |
 
 ### Yetki nerede denetleniyor
@@ -375,6 +377,15 @@ Bu adımda iş kuralları ve veritabanı şeması değişmedi. Ekranların gör�
 | --- | --- | --- |
 | `LeaveService.GetAllBalances` | Yalnızca Admin (`AdminGuard`) | Aktif personelin kalan yıllık izni |
 | `ProfileService.GetOwn` | Yalnızca personel (`EmployeeGuard`) | Çağıranın kendi kaydı. Metot başka bir Id almaz, yani başkasının kaydı istenemez |
+
+### Formlarda hata nasıl gösteriliyor
+
+1. "Kaydet"e basılınca `FormRules.Validate` bütün alanlara bakar.
+2. Hatalı alanların yanında simge çıkar. İlk hatanın metni düğmelerin üstünde yazar ve imleç o alana gider.
+3. Kullanıcı alanı düzeltince `Recheck` simgeyi siler ve varsa sıradaki hatayı yazar. Yalnızca hatalı görünen alanlara bakar; boş alanlar yazarken kızarmaz.
+4. Form kurallarını geçen kayıt servise gider. Servisin hatası ("bu kullanıcı adı zaten kullanılıyor" gibi) eskisi gibi mesaj kutusunda çıkar.
+
+Kuralların kendisi değişmedi, yalnızca gösterimi değişti. `ChangePasswordForm` aynı pencere düzenini tekrar yazıyordu; artık o da `EditForm`'dan türüyor.
 
 ### Bilmen gereken kararlar
 
@@ -391,18 +402,18 @@ Bu adımda iş kuralları ve veritabanı şeması değişmedi. Ekranların gör�
 | Grafik paketi eklenince proje derlenmedi | Paket WPF'i de açıyor; `System.IO` ve `System.Net.Http` artık kendiliğinden eklenmiyor | İkisi `PerFac.csproj`'a `Using` olarak yazıldı |
 | Kartlar ilk anda görünmedi | `TileControl` açılış animasyonu | Animasyon kapatıldı |
 | Küçük pencerede kaydırma çubuğu çıkmadı | `AutoScrollMinSize` ekran ölçeğine göre büyümüyor (%125) | `LogicalToDeviceUnits` kullanıldı |
-| "Personel ekle" penceresinde "Vazgeç" kesildi | Yeni yazı tipi daha yüksek | Pencere 40 piksel uzatıldı |
+| "Personel ekle" penceresinde "Vazgeç" kesildi | Yeni yazı tipi daha yüksek | Pencere uzatıldı |
 
 Bilinen küçük eksik: pencere en dar hâldeyken çok uzun bir adın grafikteki gün sayısı kesilebilir. Fare dilimin üstüne gelince tam yazı görünür.
 
 ### Kullanılan yapay zekâ araçları
 
-- **dx-winforms skill'leri:** `accordion`, `charts`, `data-grid`.
+- **dx-winforms skill'leri:** `accordion`, `charts`, `data-grid`, `layout`, `editors`.
 - **dxdocs MCP sunucusu:** tema renkleri, `TileControl` ve halka grafik belgeleri. Özel palet (`SvgPalette`) için arama sonuç vermedi; bu kısım çalıştırılıp denenerek doğrulandı.
 - **dataviz skill'i:** grafik renklerinin denetimi.
 
 ### Nasıl denendi
 
-Denemeler geçici bir MySQL veritabanında, başlangıç kullanıcılarıyla yapıldı; gerçek `perfac` veritabanına dokunulmadı. Ekran görüntüleri bir yardımcı programla alındı. Yetki retleri, karta basınca ekran açılması ve onay akışı aynı programla denendi. `PerFac.exe` bu veritabanıyla giriş ekranına kadar açıldı.
+Denemeler geçici bir MySQL veritabanında, başlangıç kullanıcılarıyla yapıldı; gerçek `perfac` veritabanına dokunulmadı. Ekran görüntüleri bir yardımcı programla alındı. Yetki retleri, karta basınca ekran açılması ve onay akışı aynı programla denendi. Formların boş ve hatalı hâlleri, şifre değiştirme ve giriş de böyle denendi. `PerFac.exe` bu veritabanıyla giriş ekranına kadar açıldı.
 
 **Denenmeyenler:** giriş formuna elle yazarak girmek, farenin üstüne gelince çıkan renkler, gerçek Gemini cevabı, %125 dışındaki ekran ölçekleri.

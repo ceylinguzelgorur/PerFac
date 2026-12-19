@@ -33,17 +33,17 @@ public class LeaveRequestForm : EditForm
         _endDate.EditValue = DateTime.Today;
         _reason.Properties.MaxLength = LeaveRequest.MaxReasonLength;
 
-        AddField("İzin türü", _kind);
-        AddField("Başlangıç tarihi", _startDate);
-        AddField("Bitiş tarihi", _endDate);
-        AddField("Açıklama (isteğe bağlı)", _reason);
-        _reportField = AddField("Rapor dosyası (zorunlu)", _report);
+        AddField("İzin türü", _kind, isRequired: true);
+        AddField("Başlangıç tarihi", _startDate, isRequired: true);
+        AddField("Bitiş tarihi", _endDate, isRequired: true);
+        AddField("Açıklama", _reason);
+        _reportField = AddField("Rapor dosyası", _report, isRequired: true);
         _summary = AddInfo(" ");
         AddButtons("Gönder", AppIcons.Send);
 
-        FormRules.Must(Validator, _startDate, () => _startDate.EditValue is DateTime, "Başlangıç tarihini seçin.");
-        FormRules.Must(Validator, _endDate, () => _endDate.EditValue is DateTime, "Bitiş tarihini seçin.");
-        FormRules.Must(Validator, _report, () => !IsReportNeeded || _report.Text.Length > 0,
+        Rules.Must(_startDate, () => _startDate.EditValue is DateTime, "Başlangıç tarihini seçin.");
+        Rules.Must(_endDate, () => _endDate.EditValue is DateTime, "Bitiş tarihini seçin.");
+        Rules.Must(_report, () => !IsReportNeeded || _report.Text.Length > 0,
             "Hastalık izni için rapor dosyası seçin.");
 
         _kind.EditValueChanged += (_, _) => UpdateReportField();
@@ -65,8 +65,11 @@ public class LeaveRequestForm : EditForm
         _leaveService.Create(_caller, (LeaveKind)_kind.EditValue, _startDate.DateTime, _endDate.DateTime,
             _reason.Text, IsReportNeeded ? _report.Text : null);
 
-    private void UpdateReportField() =>
+    private void UpdateReportField()
+    {
         _reportField.Visibility = IsReportNeeded ? LayoutVisibility.Always : LayoutVisibility.Never;
+        Rules.Recheck(); // Yıllık izne dönülürse gizlenen rapor alanının uyarısı kalmasın.
+    }
 
     /// <summary>Yalnızca bilgi verir; kuralların asıl kontrolü serviste yapılır.</summary>
     private void UpdateSummary()
