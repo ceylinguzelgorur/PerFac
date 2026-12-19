@@ -2,6 +2,7 @@ using DevExpress.Utils;
 using DevExpress.XtraCharts;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
+using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Grid;
 using DevExpress.XtraPrinting;
 using PerFac.Models;
@@ -53,6 +54,7 @@ public class ReportsControl : ScreenControl
         body.Controls.Add(_chartCard, 0, 0);
         body.Controls.Add(_grid, 0, 1);
 
+        AutoScroll = true; // Küçük pencerede grafik ezilmek yerine ekran kaydırılır.
         Controls.Add(body);
         Controls.Add(toolbar);
         FillFilters(report);
@@ -67,6 +69,7 @@ public class ReportsControl : ScreenControl
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
         base.OnLoad(e);
+        AutoScrollMinSize = new Size(0, LogicalToDeviceUnits(570));
         ShowReport();
     }
 
@@ -109,7 +112,7 @@ public class ReportsControl : ScreenControl
         ShowChart("Yıllık izin günleri. Kullanılan: onaylı ve bekleyen talepler.", isHorizontal: false,
             BarChart.CreateSeries("Kullanılan", ViewType.StackedBar, AppTheme.Accent,
                 rows.Select(r => (r.DepartmentName, r.UsedDays))),
-            BarChart.CreateSeries("Kalan", ViewType.StackedBar, AppTheme.Neutral,
+            BarChart.CreateSeries("Kalan", ViewType.StackedBar, AppTheme.ChartGray,
                 rows.Select(r => (r.DepartmentName, r.RemainingDays))));
         ShowTable(rows,
             (nameof(DepartmentUsage.DepartmentName), "Departman"),
@@ -123,9 +126,9 @@ public class ReportsControl : ScreenControl
     private void ShowMonths(List<MonthlyUsage> rows)
     {
         ShowChart("Onaylı ve bekleyen izin günleri. İzin, başladığı aya yazılır.", isHorizontal: false,
-            BarChart.CreateSeries("Yıllık izin", ViewType.StackedBar, AppTheme.GetCategoryColor(0),
+            BarChart.CreateSeries("Yıllık izin", ViewType.StackedBar, AppTheme.Accent,
                 rows.Select(r => (r.MonthName, r.AnnualDays))),
-            BarChart.CreateSeries("Hastalık izni", ViewType.StackedBar, AppTheme.GetCategoryColor(1),
+            BarChart.CreateSeries("Hastalık izni", ViewType.StackedBar, AppTheme.ChartGray,
                 rows.Select(r => (r.MonthName, r.SickDays))));
         ShowTable(rows,
             (nameof(MonthlyUsage.MonthName), "Ay"),
@@ -143,8 +146,6 @@ public class ReportsControl : ScreenControl
 
         Series series = BarChart.CreateSeries("Kullanılan", ViewType.Bar, AppTheme.Accent,
             rows.Select(r => (GetLabel(r), r.UsedDays)));
-        series.LabelsVisibility = DefaultBoolean.True;
-        series.Label.TextPattern = "{V} gün";
         ShowChart("Kullanılan yıllık izin: onaylı ve bekleyen talepler.", isHorizontal: true, series);
         ShowTable(rows,
             (nameof(EmployeeUsage.Ranking), "Grup"),
@@ -160,19 +161,33 @@ public class ReportsControl : ScreenControl
             old.Dispose(); // Dispose, kontrolü karttan da çıkarır.
 
         // Dock sırası: son eklenen en üste yerleşir.
-        _chartCard.Controls.Add(BarChart.Create(isHorizontal, series));
+        bool isEmpty = series.All(s => s.Points.Cast<SeriesPoint>().All(p => p.Values[0] == 0));
+        _chartCard.Controls.Add(isEmpty
+            ? Ui.CreateText($"Henüz kayıt yok. {SelectedYear} yılı için gösterilecek izin günü bulunmuyor.", 1,
+                LogicalToDeviceUnits(60), AppTheme.Text)
+            : BarChart.Create(isHorizontal, series));
         _chartCard.Controls.Add(Ui.CreateText($"{note} Yalnızca aktif personel sayılır.", 0,
             LogicalToDeviceUnits(24), AppTheme.MutedText));
-        _chartCard.Controls.Add(Ui.CreateText($"{GetTitle(SelectedReport)}, {SelectedYear}", 2,
-            LogicalToDeviceUnits(30), AppTheme.Text));
+        _chartCard.Controls.Add(Ui.CreateText($"{GetTitle(SelectedReport)}, {SelectedYear}", 4,
+            LogicalToDeviceUnits(34), AppTheme.Heading));
     }
 
     private void ShowTable(object rows, params (string FieldName, string Caption)[] columns)
     {
         _grid.DataSource = null;
+        _view.BeginUpdate(); // Genişlikler, bütün sütunlar eklendikten sonra birlikte uygulansın.
         _view.Columns.Clear(); // Her raporun sütunları farklıdır.
         foreach ((string fieldName, string caption) in columns)
-            _view.Columns.AddVisible(fieldName, caption);
+        {
+            GridColumn column = _view.Columns.AddVisible(fieldName, caption);
+            // Ad sütunları geniş; sayıların başlığı da sayı gibi ortalı.
+            bool isText = fieldName.EndsWith("Name") || fieldName == nameof(EmployeeUsage.Ranking);
+            column.Width = fieldName is nameof(EmployeeUsage.FullName) or nameof(DepartmentUsage.DepartmentName) ? 190 : 105;
+            if (!isText)
+                column.AppearanceHeader.TextOptions.HAlignment =
+                    column.AppearanceCell.TextOptions.HAlignment = HorzAlignment.Center;
+        }
+        _view.EndUpdate();
         _grid.DataSource = rows;
     }
 

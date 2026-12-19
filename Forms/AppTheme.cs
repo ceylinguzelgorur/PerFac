@@ -45,7 +45,6 @@ public static class AppTheme
 
     // Raporlardaki ikinci seri: turuncunun yanında açık gri.
     public static readonly Color ChartGray = Hex("#A9B1BF");
-    public static readonly Color ChartMutedGray = Hex("#596274");
 
     /// <summary>
     /// Avatarların ve grafik dilimlerinin renkleri: turuncu ve gri tonları. Yan yana gelen iki renk
@@ -137,15 +136,16 @@ public static class AppTheme
                                       | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis;
         Color color = button.Enabled ? BadgeText : MutedText;
         Font font = button.Appearance.GetFont();
-        int iconSize = button.ImageOptions.SvgImage == null ? 0 : button.LogicalToDeviceUnits(18);
+        SvgImage? image = button.ImageOptions.SvgImage;
+        int iconSize = image == null ? 0 : button.LogicalToDeviceUnits(18);
         int gap = iconSize == 0 ? 0 : button.LogicalToDeviceUnits(6);
         int textWidth = Math.Min(bounds.Width - iconSize - gap,
             TextRenderer.MeasureText(graphics, button.Text, font, bounds.Size, flags).Width);
         int left = bounds.X + (bounds.Width - iconSize - gap - textWidth) / 2;
 
-        if (iconSize > 0)
+        if (image != null)
         {
-            using Bitmap icon = AppIcons.Render(button.ImageOptions.SvgImage, iconSize, color);
+            using Bitmap icon = AppIcons.Render(image, iconSize, color);
             graphics.DrawImage(icon, left, bounds.Y + (bounds.Height - iconSize) / 2, iconSize, iconSize);
         }
         TextRenderer.DrawText(graphics, button.Text, font,
