@@ -17,7 +17,7 @@ namespace PerFac.Forms.Controls;
 /// Bütün liste ekranlarının ortak üst sınıfı: arama kutusu, düğme çubuğu ve tablo.
 /// Alt sınıf sütunlarını, düğmelerini ve kayıtların nereden okunacağını belirler.
 /// </summary>
-public abstract class RecordListControl<T> : XtraUserControl where T : class
+public abstract class RecordListControl<T> : ScreenControl where T : class
 {
     private const int AvatarSize = 26;
 

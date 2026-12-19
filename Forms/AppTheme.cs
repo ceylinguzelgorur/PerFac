@@ -10,60 +10,73 @@ namespace PerFac.Forms;
 /// <summary>Programın bütün renkleri ve DevExpress temasının ayarı. Başka hiçbir dosyada renk kodu yazılmaz.</summary>
 public static class AppTheme
 {
-    // Yüzeyler
-    public static readonly Color Background = Hex("#F5F5FB");
-    public static readonly Color Card = Color.White;
-    public static readonly Color EvenRow = Hex("#FAFAFD");
-    public static readonly Color CardBorder = Hex("#E2E3F0");
-    public static readonly Color Highlight = Hex("#E0E7FF");
+    // Yüzeyler: siyah-grafit zemin, üstünde koyu gri paneller
+    public static readonly Color Background = Hex("#0F1115");
+    public static readonly Color Card = Hex("#181B22");
+    public static readonly Color EvenRow = Hex("#1C2028");
+    public static readonly Color HoverRow = Hex("#262B36");
+    public static readonly Color CardBorder = Hex("#2A2F3A");
+    public static readonly Color Highlight = Hex("#2F3542");
 
-    // Vurgu: düğmeler, başlıklar ve seçili öğeler. Beyaz yazı üstünde, kendisi de beyaz zeminde okunur.
-    public static readonly Color Accent = Hex("#4F46E5");
+    // Cam: arka plan resminin üstüne bu yarı saydam renkler sürülür (bkz. Backdrop ve CardPanel).
+    public static readonly Color Glass = Color.FromArgb(178, Card);
+    public static readonly Color GlassBorder = Color.FromArgb(34, Color.White);
+    public static readonly Color GlassHover = Color.FromArgb(26, Color.White);
 
-    // Koyu kenar menü; giriş ekranındaki geçişli alan da MenuBackground'dan Accent'e gider.
-    public static readonly Color MenuBackground = Hex("#1E1B4B");
-    public static readonly Color MenuHover = Hex("#312E72");
-    public static readonly Color MenuText = Hex("#E0E7FF");
+    // Vurgu: düğmeler, seçili öğeler ve önemli sayılar. Turuncunun üstünde koyu yazı okunur, beyaz okunmaz.
+    public static readonly Color Accent = Hex("#FF7A1A");
+    public static readonly Color AccentHover = Hex("#FF9445");
 
-    public static readonly Color Text = Hex("#1F2937");
-    public static readonly Color MutedText = Hex("#5B6475");
+    public static readonly Color Heading = Color.White;
+    public static readonly Color Text = Hex("#C9CED8");
+    public static readonly Color MutedText = Hex("#8B93A1");
 
-    // Durum dolguları; üstlerinde her zaman koyu yazı (BadgeText) kullanılır.
-    public static readonly Color Warning = Hex("#F5B83D");
-    public static readonly Color Success = Hex("#34B27B");
-    public static readonly Color Danger = Hex("#E5646E");
-    public static readonly Color Neutral = Hex("#CBD0DE");
-    public static readonly Color BadgeText = Hex("#111827");
+    // Durum dolguları; üstlerinde her zaman koyu yazı (BadgeText) kullanılır. Sarı, turuncu vurgudan ayrışır.
+    public static readonly Color Warning = Hex("#FFD54A");
+    public static readonly Color Success = Hex("#3CCB7F");
+    public static readonly Color Danger = Hex("#F76C88");
+    public static readonly Color Neutral = Hex("#8B93A1");
+    public static readonly Color BadgeText = Hex("#0F1115");
 
-    // Aynı renklerin beyaz zeminde okunan koyu yazı tonları.
-    public static readonly Color WarningText = Hex("#8A5A00");
-    public static readonly Color SuccessText = Hex("#1B7A50");
-    public static readonly Color DangerText = Hex("#B8323E");
+    // Aynı anlamların koyu zemine doğrudan yazılan tonları.
+    public static readonly Color WarningText = Warning;
+    public static readonly Color SuccessText = Success;
+    public static readonly Color DangerText = Hex("#FF8FA3");
+
+    // Raporlardaki ikinci seri: turuncunun yanında açık gri.
+    public static readonly Color ChartGray = Hex("#A9B1BF");
+    public static readonly Color ChartMutedGray = Hex("#596274");
 
     /// <summary>
-    /// Avatarların, grafik dilimlerinin ve departmanların renkleri. Sıra rastgele değildir:
-    /// yan yana gelen renkler renk körü kullanıcıda da ayırt edilecek şekilde dizildi.
+    /// Avatarların ve grafik dilimlerinin renkleri: turuncu ve gri tonları. Yan yana gelen iki renk
+    /// açıklık olarak da ayrılır; böylece renk körü kullanıcı da dilimleri ayırt eder.
     /// </summary>
     private static readonly Color[] Categories =
     [
-        Hex("#4F46E5"), Hex("#D0609A"), Hex("#D79A1E"), Hex("#3D9A68"),
-        Hex("#2F93D1"), Hex("#E8845A"), Hex("#4A84DB"), Hex("#17A398")
+        Hex("#FF7A1A"), Hex("#DDE1E8"), Hex("#B4500A"), Hex("#FFC58F"),
+        Hex("#6B7486"), Hex("#FFA25C"), Hex("#5F6879"), Hex("#A9B1BF")
     ];
+
+    private const string DarkPaletteName = "Darkness";
 
     public static int CategoryCount => Categories.Length;
 
-    /// <summary>Tek temayı (WXI) indigo paletiyle açar. İlk pencereden önce bir kez çağrılır.</summary>
+    /// <summary>Tek temayı (WXI) koyu paletle açar. İlk pencereden önce bir kez çağrılır.</summary>
     public static void Apply()
     {
         WindowsFormsSettings.DefaultFont = new Font("Segoe UI", 9.5F);
-        UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
+        UserLookAndFeel.Default.SetSkinStyle(SkinSvgPalette.WXI.Darkness); // WXI temasının koyu paleti
 
-        // WXI'nin kendi paleti değişmez; yalnızca aşağıda yazılan renklerin yerine bizimkiler geçer.
-        SvgPalette original = CommonSkins.GetSkin(UserLookAndFeel.Default).SvgPalettes[Skin.DefaultSkinPaletteName];
+        // Hazır paletin yalnızca aşağıda yazılan renklerinin yerine bizimkiler geçer.
+        SvgPalette original = CommonSkins.GetSkin(UserLookAndFeel.Default).CustomSvgPalettes[DarkPaletteName];
         var palette = new SvgPalette();
-        // Değeri boş olan renkler (ör. çizgi geçişleri) kopyalanmaz; kopyalanırsa siyah çizilir.
-        foreach (SvgColor color in original.Colors.Where(c => !c.Value.IsEmpty))
-            palette.Colors.Add(new SvgColor(color.Name, GetSkinColor(color.Name) ?? color.Value));
+        foreach (SvgColor color in original.Colors)
+        {
+            // Değeri boş olan renk (ör. çizgi geçişi) ancak aşağıda karşılığı varsa yazılır; boş kopyalanırsa siyah çizilir.
+            Color value = GetSkinColor(color.Name) ?? color.Value;
+            if (!value.IsEmpty)
+                palette.Colors.Add(new SvgColor(color.Name, value));
+        }
         original.CustomPalette = palette;
         LookAndFeelHelper.ForceDefaultLookAndFeelChanged();
     }
@@ -72,7 +85,7 @@ public static class AppTheme
 
     /// <summary>Verilen zeminde daha iyi okunan yazı rengi: beyaz ya da koyu.</summary>
     public static Color GetTextColorOn(Color background) =>
-        GetContrast(Color.White, background) >= 3.5 ? Color.White : Text;
+        GetContrast(Color.White, background) >= 4.5 ? Color.White : BadgeText;
 
     public static Color GetStatusColor(LeaveStatus status) => status switch
     {
@@ -82,41 +95,49 @@ public static class AppTheme
         _ => Neutral
     };
 
-    /// <summary>Ekrandaki asıl işi yapan düğmeyi indigo zeminle öne çıkarır.</summary>
+    /// <summary>Ekrandaki asıl işi yapan düğmeyi turuncu zeminle öne çıkarır.</summary>
     public static void MakePrimary(SimpleButton button)
     {
         button.Appearance.BackColor = Accent;
-        button.Appearance.ForeColor = Color.White;
+        button.Appearance.ForeColor = BadgeText;
+        button.AppearanceHovered.BackColor = AccentHover;
+        button.AppearanceHovered.ForeColor = BadgeText;
+        button.AppearancePressed.ForeColor = BadgeText;
         button.Appearance.FontStyleDelta = FontStyle.Bold;
-        button.ImageOptions.AllowGlyphSkinning = DefaultBoolean.True; // Simge de yazı gibi beyaz olur.
+        button.ImageOptions.AllowGlyphSkinning = DefaultBoolean.True; // Simge de yazıyla aynı renkte olur.
     }
 
     // Adlar WXI paletinin kendi renk adlarıdır; listede olmayan renk WXI'deki gibi kalır.
     private static Color? GetSkinColor(string name) => name switch
     {
         "Background 200" => Card,
-        "Background 100" => Hex("#FBFBFE"),
+        "Background 100" => Hex("#15181E"),
         "Background 0" => Background,
-        "Background -100" => Hex("#E9EAF5"),
-        "Background -200" => Hex("#DADCEC"),
+        "Background -100" => Hex("#22262F"),
+        "Background -200" => Hex("#2C313C"),
         "Foreground 100" => Text,
-        "Edit Background -50" => Hex("#F8F8FD"),
-        "Edit Background -100" => Highlight,
-        "Edit Background -200" => Hex("#C7D2FE"),
-        "Edit Background -300" => Highlight, // Listede seçili satır
+        "Foreground 50" => MutedText,
+        "Edit Background 0" => Hex("#1D2129"),
+        "Edit Background -50" => Hex("#1A1D24"),
+        "Edit Background -100" => Hex("#2A2F3A"),
+        "Edit Background -200" => Hex("#363C49"),
+        "Edit Background -300" => Hex("#3A2A1E"), // Listede seçili satır: çok koyu turuncu
         "Edit Foreground 100" => Text,
         "Edit Foreground 50" => MutedText,
-        "Line 50" => Hex("#CBCEE2"),
+        "Line 100" => Hex("#5A6272"),
+        "Line Gradient 100" => Hex("#5A6272"), // Kutuların ve düğmelerin kenarı
+        "Line Gradient 50" or "Line 50" => Hex("#3A404D"),
         "Line 25" => CardBorder,
-        "Primary Background 100" => Hex("#C7D2FE"),
-        "Primary Background 0" or "Secondary Background 0" => Accent,
-        "Primary Background -100" or "Secondary Background -100" => Hex("#4338CA"),
-        "Primary Background -200" or "Secondary Background -200" => Hex("#3730A3"),
-        "Primary Foreground 25" or "Secondary Foreground 25" => Hex("#A5B4FC"),
-        "Red" => Hex("#D14A55"),
-        "Green" => Hex("#24925F"),
+        "Primary Background 100" => Hex("#FFB27A"),
+        "Primary Background 0" => Accent,
+        "Primary Background -100" => AccentHover,
+        "Primary Background -200" => Hex("#E0650C"),
+        "Primary Foreground 100" => BadgeText,
+        "Primary Foreground 25" => Hex("#6B3A12"),
+        "Red" => Danger,
+        "Green" => Success,
         "Blue" => Accent,
-        "Yellow" => Hex("#DFA02A"),
+        "Yellow" => Warning,
         "Purple" => Accent,
         _ => null
     };

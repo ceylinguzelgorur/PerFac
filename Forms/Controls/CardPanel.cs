@@ -2,51 +2,43 @@ using System.Drawing.Drawing2D;
 
 namespace PerFac.Forms.Controls;
 
-/// <summary>Yuvarlak köşeli, hafif gölgeli beyaz kart. İçine konan kontroller beyaz zeminde görünür.</summary>
-public class CardPanel : Panel
+/// <summary>
+/// Cam kart: pencerenin arka plan resmini, üstüne sürülen yarı saydam koyu dolguyu ve ince açık kenarlığı çizer.
+/// WinForms'ta gerçek saydamlık olmadığı için arkadaki görüntü yeniden çizilir.
+/// </summary>
+public class CardPanel : BackdropPanel
 {
-    private const int ShadowSize = 4;
-
     public CardPanel()
     {
-        BackColor = AppTheme.Card;
-        ForeColor = AppTheme.Text;
         Padding = new Padding(16);
-        SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint
-                 | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
     }
 
     protected override void OnPaintBackground(PaintEventArgs e)
     {
-        Graphics graphics = e.Graphics;
-        graphics.Clear(AppTheme.Background);
-        graphics.SmoothingMode = SmoothingMode.AntiAlias;
-
-        float scale = DeviceDpi / 96F;
-        float shadow = ShadowSize * scale;
-        float radius = 12 * scale;
-        var card = new RectangleF(shadow, shadow / 2, Width - 2 * shadow - 1, Height - 2 * shadow - 1);
-
-        // Gölge: kartın altına doğru kayan, dışarı doğru açılan birkaç saydam katman.
-        for (float offset = shadow; offset > 0; offset -= scale)
-        {
-            RectangleF layer = RectangleF.Inflate(card, offset / 2, offset / 2);
-            layer.Offset(0, shadow / 2);
-            using GraphicsPath shadowPath = CreateRoundedPath(layer, radius + offset / 2);
-            using var shadowBrush = new SolidBrush(Color.FromArgb(10, AppTheme.Accent));
-            graphics.FillPath(shadowBrush, shadowPath);
-        }
-
-        using GraphicsPath path = CreateRoundedPath(card, radius);
-        using var brush = new SolidBrush(BackColor);
-        using var border = new Pen(AppTheme.CardBorder, scale);
-        graphics.FillPath(brush, path);
-        graphics.DrawPath(border, path);
+        base.OnPaintBackground(e);
+        PaintGlass(e.Graphics, ClientRectangle, DeviceDpi / 96F);
     }
 
-    private static GraphicsPath CreateRoundedPath(RectangleF bounds, float radius)
+    /// <summary>Verilen alana yuvarlak köşeli cam yüzeyi çizer.</summary>
+    public static void PaintGlass(Graphics graphics, Rectangle bounds, float scale)
     {
-        float diameter = radius * 2;
+        if (bounds.Width < 2 || bounds.Height < 2)
+            return;
+
+        SmoothingMode oldMode = graphics.SmoothingMode;
+        graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        var area = new RectangleF(bounds.X + 0.5F, bounds.Y + 0.5F, bounds.Width - 1.5F, bounds.Height - 1.5F);
+        using GraphicsPath path = CreateRoundedPath(area, 12 * scale);
+        using var fill = new SolidBrush(AppTheme.Glass);
+        using var border = new Pen(AppTheme.GlassBorder, scale);
+        graphics.FillPath(fill, path);
+        graphics.DrawPath(border, path);
+        graphics.SmoothingMode = oldMode;
+    }
+
+    internal static GraphicsPath CreateRoundedPath(RectangleF bounds, float radius)
+    {
+        float diameter = Math.Min(radius * 2, Math.Min(bounds.Width, bounds.Height));
         var path = new GraphicsPath();
         path.AddArc(bounds.Left, bounds.Top, diameter, diameter, 180, 90);
         path.AddArc(bounds.Right - diameter, bounds.Top, diameter, diameter, 270, 90);

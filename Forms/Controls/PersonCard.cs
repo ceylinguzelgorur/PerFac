@@ -15,8 +15,7 @@ public class PersonCard : CardPanel
         Dock = DockStyle.Top,
         Height = 48,
         WrapContents = false,
-        Visible = false, // İlk düğme eklenince görünür.
-        BackColor = AppTheme.Card
+        Visible = false // İlk düğme eklenince görünür.
     };
 
     public PersonCard(EmployeeProfile profile)
@@ -25,7 +24,7 @@ public class PersonCard : CardPanel
         _avatar = Avatars.Create(employee, 192); // Yüksek ekran ölçeğinde de net kalsın diye büyük çizilir.
         Padding = new Padding(22, 22, 22, 16);
 
-        LabelControl name = CreateCentered(employee.FullName, 5, AppTheme.Text);
+        LabelControl name = CreateCentered(employee.FullName, 5, AppTheme.Heading);
         LabelControl role = CreateCentered($"{profile.DepartmentName} · {Ui.GetRoleName(employee.Role)}", 0,
             AppTheme.Accent);
 

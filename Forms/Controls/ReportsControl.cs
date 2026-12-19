@@ -10,7 +10,7 @@ using PerFac.Services;
 namespace PerFac.Forms.Controls;
 
 /// <summary>Admin'in rapor ekranı: üstte grafik, altta aynı sayıların tablosu. Yalnızca okur.</summary>
-public class ReportsControl : XtraUserControl
+public class ReportsControl : ScreenControl
 {
     private enum ReportKind
     {

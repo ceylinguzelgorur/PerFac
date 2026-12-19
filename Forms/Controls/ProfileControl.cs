@@ -5,7 +5,7 @@ using PerFac.Services;
 namespace PerFac.Forms.Controls;
 
 /// <summary>"Profilim" ekranı: personelin kendi kişi kartı. Salt okunurdur.</summary>
-public class ProfileControl : XtraUserControl
+public class ProfileControl : ScreenControl
 {
     private readonly IProfileService _profileService;
     private readonly ILeaveService _leaveService;

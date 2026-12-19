@@ -8,7 +8,7 @@ namespace PerFac.Forms.Controls;
 /// <summary>
 /// Ana sayfa panosu. Admin genel sayıları ve kalan izin grafiğini, personel yalnızca kendi izin bilgilerini görür.
 /// </summary>
-public class WelcomeControl : XtraUserControl
+public class WelcomeControl : ScreenControl
 {
     private readonly IUserService _userService;
     private readonly IDepartmentService _departmentService;

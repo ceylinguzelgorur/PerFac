@@ -87,12 +87,12 @@ public class MainForm : AppForm
         _menu.OptionsHamburgerMenu.DisplayMode = AccordionControlDisplayMode.Inline;
         _menu.ScrollBarMode = ScrollBarMode.Auto;
         _menu.AllowItemSelection = true;
-        _menu.BackColor = AppTheme.MenuBackground;
+        _menu.BackColor = AppTheme.Background;
         _menu.AllowGlyphSkinning = DefaultBoolean.True; // Simgeler de menü yazısının rengini alır.
-        _menu.Appearance.Item.Normal.ForeColor = AppTheme.MenuText;
+        _menu.Appearance.Item.Normal.ForeColor = AppTheme.Text;
         _menu.Appearance.Item.Normal.FontSizeDelta = 1;
         _menu.Appearance.Item.Hovered.FontSizeDelta = 1;
-        _menu.Appearance.Item.Hovered.BackColor = AppTheme.MenuHover;
+        _menu.Appearance.Item.Hovered.BackColor = AppTheme.HoverRow;
         _menu.Appearance.Item.Hovered.ForeColor = Color.White;
         _menu.Appearance.Item.Pressed.BackColor = AppTheme.Accent;
         _menu.Appearance.Item.Pressed.ForeColor = Color.White;
@@ -127,10 +127,10 @@ public class MainForm : AppForm
     /// <summary>Koyu zemin ve üç çizgili menü simgesi. Düğmenin kendisi altta durur, tıklama ona gider.</summary>
     private static void PaintMenuHeader(Graphics graphics, Control header)
     {
-        graphics.Clear(AppTheme.MenuBackground);
+        graphics.Clear(AppTheme.Background);
         float scale = header.DeviceDpi / 96F;
         float middle = header.Height / 2F;
-        using var pen = new Pen(AppTheme.MenuText, 1.6F * scale);
+        using var pen = new Pen(AppTheme.Text, 1.6F * scale);
         for (int line = -1; line <= 1; line++)
             graphics.DrawLine(pen, 16 * scale, middle + line * 5 * scale, 33 * scale, middle + line * 5 * scale);
     }
