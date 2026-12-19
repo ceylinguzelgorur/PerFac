@@ -1,4 +1,3 @@
-using DevExpress.LookAndFeel;
 using DevExpress.Utils;
 using DevExpress.Utils.Svg;
 using DevExpress.XtraEditors;
@@ -8,22 +7,14 @@ using PerFac.Models;
 
 namespace PerFac.Forms;
 
-/// <summary>Bütün ekranların ortak ayarları: tek tema ve tek tip mesaj kutuları.</summary>
+/// <summary>Bütün ekranların ortak ayarları: Türkçe adlar ve tek tip mesaj kutuları. Renkler AppTheme'dedir.</summary>
 public static class Ui
 {
     public const string AppName = "PerFac";
 
-    // Programın renkleri yalnızca burada tanımlanır.
-    public static readonly Color AccentColor = Color.FromArgb(91, 76, 240);
-    public static readonly Color SuccessColor = Color.FromArgb(21, 128, 61);
-    public static readonly Color WarningColor = Color.FromArgb(180, 95, 6);
-    public static readonly Color DangerColor = Color.FromArgb(185, 28, 28);
-    public static readonly Color MutedColor = Color.DimGray;
-
     public static void Initialize()
     {
-        UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
-        WindowsFormsSettings.SetAccentColor(AccentColor);
+        AppTheme.Apply();
         Localizer.Active = new TurkishLocalizer();
     }
 
@@ -76,21 +67,6 @@ public static class Ui
         LeaveStatus.Cancelled => "İptal edildi",
         _ => throw new ArgumentOutOfRangeException(nameof(status))
     };
-
-    public static Color GetLeaveStatusColor(LeaveStatus status) => status switch
-    {
-        LeaveStatus.Pending => WarningColor,
-        LeaveStatus.Approved => SuccessColor,
-        LeaveStatus.Rejected => DangerColor,
-        _ => MutedColor
-    };
-
-    /// <summary>Durum yazısını her listede aynı renkte ve kalın gösterir.</summary>
-    public static void StyleLeaveStatus(LeaveStatus status, AppearanceObject appearance)
-    {
-        appearance.ForeColor = GetLeaveStatusColor(status);
-        appearance.FontStyleDelta = FontStyle.Bold;
-    }
 
     public static string DescribeDates(LeaveRequest request) =>
         $"{request.StartDate:dd.MM.yyyy} - {request.EndDate:dd.MM.yyyy}";

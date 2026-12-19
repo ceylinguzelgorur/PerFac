@@ -42,13 +42,13 @@ public abstract class ManagedListControl<T> : RecordListControl<T> where T : cla
     {
         if (!IsActive(record))
         {
-            appearance.ForeColor = Ui.MutedColor;
+            appearance.ForeColor = AppTheme.MutedText;
             appearance.FontStyleDelta = FontStyle.Italic;
         }
 
         if (value is bool isActive)
         {
-            appearance.ForeColor = isActive ? Ui.SuccessColor : Ui.DangerColor;
+            appearance.ForeColor = isActive ? AppTheme.SuccessText : AppTheme.DangerText;
             appearance.FontStyleDelta |= FontStyle.Bold;
         }
     }

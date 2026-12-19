@@ -46,7 +46,7 @@ public abstract class DocumentListControl : RecordListControl<Document>
         _missing.Text = missing.Count == 0
             ? "Evraklar tamam"
             : $"Eksik evraklar: {string.Join(", ", missing.Select(Ui.GetDocumentTypeName))}";
-        _missing.Appearance.ForeColor = missing.Count == 0 ? Ui.SuccessColor : Ui.WarningColor;
+        _missing.Appearance.ForeColor = missing.Count == 0 ? AppTheme.SuccessText : AppTheme.WarningText;
     }
 
     protected override int GetId(Document record) => record.Id;
@@ -62,7 +62,7 @@ public abstract class DocumentListControl : RecordListControl<Document>
     protected override void StyleCell(Document record, object? value, AppearanceObject appearance)
     {
         if (value is LeaveStatus status)
-            Ui.StyleLeaveStatus(status, appearance);
+            AppTheme.StyleBadge(appearance, AppTheme.GetStatusColor(status));
     }
 
     protected override void UpdateButtons()

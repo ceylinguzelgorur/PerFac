@@ -31,8 +31,8 @@ public class WelcomeControl : XtraUserControl
         // Dock sırası: son eklenen en üste yerleşir.
         Controls.Add(_cards);
         Controls.Add(CreateText($"Rolünüz: {Ui.GetRoleName(user.Role)}. Soldaki menüden bir ekran seçin.",
-            fontSizeDelta: 1, height: 36, Ui.MutedColor));
-        Controls.Add(CreateText($"Hoş geldiniz, {user.FullName}", fontSizeDelta: 10, height: 68, Ui.AccentColor));
+            fontSizeDelta: 1, height: 36, AppTheme.MutedText));
+        Controls.Add(CreateText($"Hoş geldiniz, {user.FullName}", fontSizeDelta: 10, height: 68, AppTheme.AccentDark));
     }
 
     protected override void OnLoad(EventArgs e)
@@ -47,9 +47,9 @@ public class WelcomeControl : XtraUserControl
 
     private void AddCountCards()
     {
-        AddCard("Aktif personel", _userService.CountActive(_user), AppIcons.Employees, Ui.AccentColor);
-        AddCard("Aktif departman", _departmentService.CountActive(_user), AppIcons.Departments, Ui.SuccessColor);
-        AddCard("Bekleyen izin", _leaveService.CountPending(_user), AppIcons.Pending, Ui.WarningColor);
+        AddCard("Aktif personel", _userService.CountActive(_user), AppIcons.Employees, AppTheme.AccentDark);
+        AddCard("Aktif departman", _departmentService.CountActive(_user), AppIcons.Departments, AppTheme.SuccessText);
+        AddCard("Bekleyen izin", _leaveService.CountPending(_user), AppIcons.Pending, AppTheme.WarningText);
     }
 
     private void AddCard(string title, int count, SvgImage icon, Color color)

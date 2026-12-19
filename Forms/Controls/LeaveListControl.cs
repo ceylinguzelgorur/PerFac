@@ -29,6 +29,6 @@ public abstract class LeaveListControl : RecordListControl<LeaveRequest>
     protected override void StyleCell(LeaveRequest record, object? value, AppearanceObject appearance)
     {
         if (value is LeaveStatus status)
-            Ui.StyleLeaveStatus(status, appearance);
+            AppTheme.StyleBadge(appearance, AppTheme.GetStatusColor(status));
     }
 }

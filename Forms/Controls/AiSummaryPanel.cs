@@ -9,7 +9,7 @@ namespace PerFac.Forms.Controls;
 public class AiSummaryPanel : GroupControl
 {
     private readonly MemoEdit _text = new() { Dock = DockStyle.Fill, TabStop = false };
-    private readonly LabelControl _notice = CreateLabel(Ui.WarningColor, 24);
+    private readonly LabelControl _notice = CreateLabel(AppTheme.WarningText, 24);
 
     public AiSummaryPanel()
     {
@@ -21,7 +21,7 @@ public class AiSummaryPanel : GroupControl
         _text.Properties.ReadOnly = true;
         _text.Properties.BorderStyle = BorderStyles.NoBorder;
 
-        LabelControl privacyInfo = CreateLabel(Ui.MutedColor, 40);
+        LabelControl privacyInfo = CreateLabel(AppTheme.MutedText, 40);
         privacyInfo.Text = "Yıllık izinde personelin açıklaması yapay zekâ servisine gönderilir; hastalık izninde "
                            + "gönderilmez. Personelin adı ve e-postası gönderilmez. Bu yalnızca bir öneridir, kararı siz verirsiniz.";
 
