@@ -535,3 +535,12 @@ Ayrı bir portta açılan geçici MySQL sunucusunda denendi; gerçek `perfac` ve
 **Bilinen durum:** DevExpress deneme sürümü, Excel dosyasına kendi "For evaluation purposes only" satırlarını ekliyor. Kod hatası değil; lisans kaydedilince kalkması beklenir.
 
 **Kullanılan araçlar:** dx-winforms `charts` ve `data-grid` skill'leri; dxdocs MCP ile Excel dışa aktarma, sütun grafiği ve bağlantı etiketi belgeleri.
+
+## Adım 8 - Görünüm
+
+- **Renkler:** zemin `#0F1115`, vurgu turuncu `#FF7A1A`, yazı `#C9CED8`. Hepsi `AppTheme` içinde; yukarıdaki "Görünüm" bölümünde anlatılan eski renklerin yerine geçti. Skin: WXI, koyu palet (Darkness).
+- **Cam etkisi taklittir:** `Backdrop` ışık lekeli resmi bir kez üretir, `CardPanel` üstüne yarı saydam koyu dolgu sürer. Tablolar okunsun diye düz koyu bırakıldı.
+- **Animasyon yalnızca girişte:** 11 baloncuk, 50 ms'lik `Timer`. Pencere gizlenince, simge durumuna küçülünce ya da giriş yapılınca durur.
+- **Giriş kutusundaki imleç** de biraz işlemci kullanır; bu DevExpress'in kendi solma efektidir, denenen ayarlarla kapanmadı.
+- **"Yaklaşan izinler" (admin):** servisler değişmesin diye her aktif personelin kartı ayrı ayrı okunur. Personel sayısı çok artarsa tek sorguluk bir servis metodu gerekir.
+- **Atlananlar:** personelin kart/tile görünümü, Kanban ve açılış ekranı (splash); isteğe bağlıydı, öncelik altı ekrandaydı.
