@@ -39,6 +39,15 @@ public class LeaveRepository : Repository<LeaveRequest>, ILeaveRepository
     public int CountPending() => DatabaseErrors.Run(() =>
         Context.LeaveRequests.Count(l => l.Status == LeaveStatus.Pending));
 
+    // Toplamayı MySQL yapar: LeaveRequests, Users ile birleşir (JOIN); aya ve türe göre gruplanır (GROUP BY).
+    public List<MonthlyLeaveTotal> GetMonthlyTotals(int year) => DatabaseErrors.Run(() =>
+        Context.LeaveRequests
+            .Where(l => l.StartDate.Year == year && l.Employee!.IsActive
+                        && (l.Status == LeaveStatus.Pending || l.Status == LeaveStatus.Approved))
+            .GroupBy(l => new { l.StartDate.Month, l.LeaveKind })
+            .Select(g => new MonthlyLeaveTotal(g.Key.Month, g.Key.LeaveKind, g.Sum(l => l.DayCount)))
+            .ToList());
+
     // Bir kişinin iki ayrı izni olabilir; Distinct ile kişiler sayılır, talepler değil.
     public int CountColleaguesOnLeave(Employee employee, DateTime startDate, DateTime endDate) =>
         DatabaseErrors.Run(() => Context.LeaveRequests

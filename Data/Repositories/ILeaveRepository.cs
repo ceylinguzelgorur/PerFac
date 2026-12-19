@@ -19,6 +19,9 @@ public interface ILeaveRepository : IRepository<LeaveRequest>
 
     int CountPending();
 
+    /// <summary>Aktif personelin o yılki onaylı ve bekleyen izin günleri; başladığı aya ve türe göre toplanır.</summary>
+    List<MonthlyLeaveTotal> GetMonthlyTotals(int year);
+
     /// <summary>Aynı departmanda, verilen tarihlerde onaylı izni olan diğer aktif personelin sayısı.</summary>
     int CountColleaguesOnLeave(Employee employee, DateTime startDate, DateTime endDate);
 }
