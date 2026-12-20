@@ -545,3 +545,27 @@ Ayrı bir portta açılan geçici MySQL sunucusunda denendi; gerçek `perfac` ve
 - **Giriş kutusundaki imleç** de biraz işlemci kullanır; bu DevExpress'in kendi solma efektidir, denenen ayarlarla kapanmadı.
 - **"Yaklaşan izinler" (admin):** servisler değişmesin diye her aktif personelin kartı ayrı ayrı okunur. Personel sayısı çok artarsa tek sorguluk bir servis metodu gerekir.
 - **Atlananlar:** personelin kart/tile görünümü, Kanban ve açılış ekranı (splash); isteğe bağlıydı, öncelik altı ekrandaydı.
+
+## Adım 9: şifre talebi
+
+Önceden "Şifremi unuttum" yalnızca "yöneticinize başvurun" diyordu; Admin'in programdan haberi olmuyordu.
+
+### Akış
+
+1. Personel giriş ekranında "Şifremi unuttum"a basar, kullanıcı adını yazıp talep gönderir.
+2. Admin ana sayfada "Şifre talebi" kutusunu, Personeller'de kişinin satırında "Şifre istiyor" rozetini görür. Bekleyen talep yoksa ikisi de görünmez.
+3. Admin kişinin gerçekten o olduğunu doğrular, "Geçici şifre ver"e basar ve şifreyi kişiye iletir.
+4. Talep kapanır; kişi ilk girişte yeni şifre belirler (G1).
+
+### Veritabanı
+
+`AddPasswordRequest` migration'ı `Users` tablosuna boş bırakılabilen tek bir sütun ekler: `PasswordRequestedAt`. Program açılırken kendiliğinden uygulanır, eski kayıtlar değişmez. Kişi başına en fazla bir bekleyen talep olduğu için ayrı tablo gerekmedi.
+
+### Olası sorular
+
+- **Neden kayıtsız kullanıcı adında da aynı mesaj çıkıyor?** Giriş yapmamış biri, deneyerek kimlerin kayıtlı olduğunu öğrenmesin (G3 ile aynı düşünce).
+- **Başkası benim adıma talep açarsa?** Şifre değişmez, eski şifre çalışmaya devam eder; talep yalnızca Admin'e haber verir. Onay penceresi Admin'e kimliği doğrulamasını hatırlatır.
+- **Talep ne zaman kapanır?** Geçici şifre verilince, kişi giriş yapınca, şifresini değiştirince ya da pasife alınınca. Bu kural `User` sınıfının içindedir (kapsülleme: `PasswordRequestedAt` dışarıdan yazılamaz).
+- **Tek Admin şifresini unutursa?** Talep açabilir ama onu görecek başka Admin yoktur. Bu yüzden ikinci bir Admin hesabı önerilir.
+
+**Bilinen sınır:** Admin'in ekranı kendiliğinden yenilenmez; yeni talep, ana sayfa ya da Personeller yeniden açılınca görünür.

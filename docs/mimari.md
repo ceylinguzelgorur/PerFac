@@ -70,7 +70,7 @@ Veritabanında dört tablo var ve hepsi birbirine bağlı; föy "birden fazla il
 | Tablo | Ana alanlar | Not |
 | --- | --- | --- |
 | Departments | Id, Name (benzersiz), IsActive | İçinde aktif personel varsa pasife alınamaz |
-| Users | Id, Username (benzersiz), PasswordHash, FirstName, LastName, Email (benzersiz), Phone, Role, DepartmentId, HireDate, IsActive, MustChangePassword, AnnualLeaveDays | Role ayrıştırıcı: Admin veya Employee; AnnualLeaveDays yalnızca personelde dolu (varsayılan 14) |
+| Users | Id, Username (benzersiz), PasswordHash, FirstName, LastName, Email (benzersiz), Phone, Role, DepartmentId, HireDate, IsActive, MustChangePassword, PasswordRequestedAt, AnnualLeaveDays | Role ayrıştırıcı: Admin veya Employee; AnnualLeaveDays yalnızca personelde dolu (varsayılan 14) |
 | LeaveRequests | Id, EmployeeId, LeaveKind, StartDate, EndDate, DayCount, Status, Reason, AdminComment, CreatedAt, DecidedAt, DecidedByAdminId | LeaveKind ayrıştırıcı: Annual veya Sick; Status: Pending, Approved, Rejected, Cancelled |
 | Documents | Id, EmployeeId, DocumentType, FileName, StoredPath, UploadedAt, LeaveRequestId (boş olabilir) | Dosya veritabanında değil, diskte; yalnızca yolu saklanır |
 
@@ -121,6 +121,7 @@ Her kural bir numara taşır; Claude Code testleri ve sen demo senaryosunu bu nu
 | G2 | Yeni şifre en az 8 karakter, büyük harf, küçük harf ve rakam içerir |
 | G3 | Pasif kullanıcı giriş yapamaz; hata mesajı "kullanıcı adı veya şifre hatalı" der, hangisinin yanlış olduğunu söylemez |
 | G4 | Çıkış yap düğmesi oturumu kapatır ve giriş formuna döner |
+| G5 | Şifresini unutan kişi giriş ekranından talep açar; talep Admin'in ana sayfasında ve Personeller listesinde görünür. Kullanıcı adı kayıtlı olmasa da aynı mesaj gösterilir |
 | P1 | Kullanıcı adı ve e-posta benzersizdir; boş ya da geçersiz e-posta kabul edilmez |
 | P2 | Personel silinmez, pasife alınır; şifresini unutursa admin geçici şifre verir |
 | P3 | İçinde aktif personel olan departman pasife alınamaz |
