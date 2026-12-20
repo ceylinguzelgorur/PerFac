@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using DevExpress.Utils;
 using DevExpress.Utils.Svg;
 using DevExpress.XtraBars.Navigation;
@@ -11,6 +12,8 @@ namespace PerFac.Forms;
 /// <summary>Ana pencere. Soldaki menü, servisin kullanıcıya izin verdiği ekranlardan oluşur.</summary>
 public class MainForm : AppForm
 {
+    private const int SetRedraw = 0x000B; // WM_SETREDRAW
+
     private static readonly Size MenuIconSize = new(20, 20);
 
     private readonly IAuthService _authService;
@@ -169,12 +172,25 @@ public class MainForm : AppForm
 
     private void ShowControl(Control control)
     {
-        foreach (Control old in _content.Controls.Cast<Control>().ToList())
-            old.Dispose(); // Dispose, kontrolü panelden de çıkarır.
+        // Eski ekran silinip yenisi kurulurken ara hâller çizilmez; sonuç tek seferde görünür.
+        SendMessage(_content.Handle, SetRedraw, 0, 0);
+        try
+        {
+            foreach (Control old in _content.Controls.Cast<Control>().ToList())
+                old.Dispose(); // Dispose, kontrolü panelden de çıkarır.
 
-        control.Dock = DockStyle.Fill;
-        _content.Controls.Add(control);
+            control.Dock = DockStyle.Fill;
+            _content.Controls.Add(control);
+        }
+        finally
+        {
+            SendMessage(_content.Handle, SetRedraw, 1, 0);
+            _content.Invalidate(true);
+        }
     }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr window, int message, nint wParam, nint lParam);
 
     private Control CreateScreen(AppScreen screen) => screen switch
     {
