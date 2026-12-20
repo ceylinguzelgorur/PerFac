@@ -26,7 +26,8 @@ public class PersonCardView : Panel
         var right = new Panel { Dock = DockStyle.Fill };
         right.Controls.Add(new LeaveHistoryCard(history) { Dock = DockStyle.Fill });
         right.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 12 });
-        right.Controls.Add(new LeaveUsageCard(profile.Balance) { Dock = DockStyle.Top });
+        LeaveBalance nextYear = LeaveBalance.Calculate(profile.Employee, history, profile.Balance.Year + 1);
+        right.Controls.Add(new LeaveUsageCard(profile.Balance, nextYear) { Dock = DockStyle.Top });
 
         Controls.Add(right);
         Controls.Add(left);

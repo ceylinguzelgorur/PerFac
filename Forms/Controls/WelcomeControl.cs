@@ -151,7 +151,7 @@ public class WelcomeControl : ScreenControl
             AppIcons.Approvals, AppTheme.Success, AppScreen.MyLeaves);
 
         var usage = new BackdropPanel { Dock = DockStyle.Fill };
-        usage.Controls.Add(new LeaveUsageCard(balance) { Dock = DockStyle.Top });
+        usage.Controls.Add(new LeaveUsageCard(balance, _leaveService.GetOwnBalance(_user, year + 1)) { Dock = DockStyle.Top });
         _body.Controls.Add(_cards = CreateColumns(
             new UpcomingLeavesCard(requests, r => $"{r.DayCount} gün izin",
                 _ => _openScreen(AppScreen.MyLeaves)),

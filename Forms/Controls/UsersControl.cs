@@ -35,7 +35,7 @@ public class UsersControl : ManagedListControl<User>
         AddWrappingColumn(nameof(User.FullName), "Ad soyad", 190);
         AddColumn(nameof(User.Username), "Kullanıcı adı", 110);
         AddColumn(nameof(User.Role), "Rol", 80);
-        GridColumn remaining = AddCalculatedColumn("RemainingDays", "Kalan izin", 125, typeof(int),
+        GridColumn remaining = AddCalculatedColumn("RemainingDays", $"{DateTime.Today.Year} kalan izin", 135, typeof(int),
             u => _remainingDays.TryGetValue(u.Id, out int days) ? days : null);
         AddBadge(remaining, value => value is int days ? GetBalanceColor(days) : null);
         AddActiveColumn(nameof(User.IsActive));
