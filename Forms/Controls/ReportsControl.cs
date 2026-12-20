@@ -20,6 +20,7 @@ public class ReportsControl : ScreenControl
     private readonly CardPanel _chartCard = new() { Dock = DockStyle.Fill, Padding = new Padding(20, 12, 20, 14) };
     private readonly GridControl _grid = new() { Dock = DockStyle.Fill };
     private readonly GridView _view;
+    private string _note = string.Empty; // Grafiğin altındaki açıklama; PDF'te de yazar.
 
     /// <param name="report">Ekran açılınca gösterilecek rapor.</param>
     public ReportsControl(IReportService reportService, User caller, ReportKind report = ReportKind.Departments)
@@ -35,13 +36,18 @@ public class ReportsControl : ScreenControl
         AppTheme.MakePrimary(exportButton);
         exportButton.Click += (_, _) => ExportToExcel();
 
+        var pdfButton = new SimpleButton { Text = "PDF'e aktar", Size = new Size(130, 32) };
+        Ui.SetIcon(pdfButton, AppIcons.Pdf);
+        AppTheme.MakePrimary(pdfButton);
+        pdfButton.Click += (_, _) => ExportToPdf();
+
         var toolbar = new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
             AutoSize = true,
             Padding = new Padding(12, 10, 12, 2)
         };
-        foreach (Control control in new Control[] { _reportFilter, _yearFilter, exportButton })
+        foreach (Control control in new Control[] { _reportFilter, _yearFilter, exportButton, pdfButton })
         {
             control.Margin = new Padding(4);
             toolbar.Controls.Add(control);
@@ -160,13 +166,14 @@ public class ReportsControl : ScreenControl
         foreach (Control old in _chartCard.Controls.Cast<Control>().ToList())
             old.Dispose(); // Dispose, kontrolü karttan da çıkarır.
 
+        _note = $"{note} Yalnızca aktif personel sayılır.";
         // Dock sırası: son eklenen en üste yerleşir.
         bool isEmpty = series.All(s => s.Points.Cast<SeriesPoint>().All(p => p.Values[0] == 0));
         _chartCard.Controls.Add(isEmpty
             ? Ui.CreateText($"Henüz kayıt yok. {SelectedYear} yılı için gösterilecek izin günü bulunmuyor.", 1,
                 LogicalToDeviceUnits(60), AppTheme.Text)
             : BarChart.Create(isHorizontal, series));
-        _chartCard.Controls.Add(Ui.CreateText($"{note} Yalnızca aktif personel sayılır.", 0,
+        _chartCard.Controls.Add(Ui.CreateText(_note, 0,
             LogicalToDeviceUnits(24), AppTheme.MutedText));
         _chartCard.Controls.Add(Ui.CreateText($"{GetTitle(SelectedReport)}, {SelectedYear}", 4,
             LogicalToDeviceUnits(34), AppTheme.Heading));
@@ -211,6 +218,23 @@ public class ReportsControl : ScreenControl
 
     private void SaveExcel(string path) =>
         _view.ExportToXlsx(path, new XlsxExportOptionsEx { SheetName = SelectedYear.ToString() });
+
+    private void ExportToPdf() => Ui.TryRun(this, () =>
+    {
+        _reportService.EnsureCanExport(_caller);
+        // Seçilen yılda izin yoksa kartta grafik değil açıklama yazısı durur.
+        ChartControl? chart = _chartCard.Controls.OfType<ChartControl>().FirstOrDefault();
+        PdfExport.Save(this, $"{GetTitle(SelectedReport)}, {SelectedYear}", _note, GetPdfName(), _view,
+            createChart: chart == null ? null : () => BarChart.CreateForPrint(chart, new Size(690, 330)));
+    });
+
+    private string GetPdfName() => SelectedReport switch
+    {
+        ReportKind.Departments => $"departman-izin-raporu-{SelectedYear}.pdf",
+        ReportKind.Months => $"aylik-izin-raporu-{SelectedYear}.pdf",
+        ReportKind.Employees => $"personel-izin-raporu-{SelectedYear}.pdf",
+        _ => throw new ArgumentOutOfRangeException(nameof(SelectedReport))
+    };
 
     public static string GetTitle(ReportKind report) => report switch
     {

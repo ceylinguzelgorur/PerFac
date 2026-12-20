@@ -1,6 +1,7 @@
 using DevExpress.Drawing;
 using DevExpress.Utils;
 using DevExpress.XtraCharts;
+using DevExpress.XtraCharts.Printing;
 
 namespace PerFac.Forms.Controls;
 
@@ -54,14 +55,41 @@ internal static class BarChart
         if (!isHorizontal)
             diagram.AxisX.Label.MaxWidth = chart.LogicalToDeviceUnits(150);
 
-        // Sıfır günlük parçanın çubuğu yoktur; "0" yazısı boşta kalırdı.
-        chart.CustomDrawSeriesPoint += (_, e) =>
-        {
-            if (e.SeriesPoint.Values[0] == 0 && series.Length > 1)
-                e.LabelText = string.Empty;
-        };
+        HideZeroLabels(chart);
         return chart;
     }
+
+    /// <summary>Ekrandaki grafiğin beyaz kâğıda göre renklendirilmiş kopyası; ekrandaki grafik değişmez.</summary>
+    public static ChartControl CreateForPrint(ChartControl source, Size size)
+    {
+        var chart = (ChartControl)source.Clone();
+        chart.Dock = DockStyle.None;
+        chart.Size = size;
+        chart.BackColor = Color.White;
+        chart.Padding.Bottom = 18; // Altındaki tabloya yapışmasın.
+        chart.OptionsPrint.SizeMode = PrintSizeMode.Zoom; // Sayfanın genişliğine yayılsın.
+        chart.OptionsPrint.ImageFormat = PrintImageFormat.Svg; // Vektör: yakınlaştırınca bulanmaz.
+        chart.Legend.TextColor = Color.Black;
+
+        var diagram = (XYDiagram)chart.Diagram;
+        diagram.DefaultPane.BackColor = Color.White;
+        diagram.AxisX.Label.TextColor = diagram.AxisY.Label.TextColor = Color.Black;
+        diagram.AxisX.Color = Color.Gray;
+        diagram.AxisY.GridLines.Color = Color.Gainsboro;
+        foreach (Series series in chart.Series)
+            series.Label.TextColor = Color.Black;
+
+        HideZeroLabels(chart); // Olay işleyicileri kopyaya geçmez.
+        return chart;
+    }
+
+    /// <summary>Sıfır günlük parçanın çubuğu yoktur; "0" yazısı boşta kalırdı.</summary>
+    private static void HideZeroLabels(ChartControl chart) =>
+        chart.CustomDrawSeriesPoint += (_, e) =>
+        {
+            if (e.SeriesPoint.Values[0] == 0 && chart.Series.Count > 1)
+                e.LabelText = string.Empty;
+        };
 
     public static Series CreateSeries(string name, ViewType viewType, Color color,
         IEnumerable<(string Argument, int Days)> points)

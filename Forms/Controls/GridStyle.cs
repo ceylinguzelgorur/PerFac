@@ -33,6 +33,7 @@ public static class GridStyle
         view.Appearance.HeaderPanel.ForeColor = AppTheme.Accent;
         view.Appearance.HeaderPanel.FontStyleDelta = FontStyle.Bold;
         view.Appearance.GroupRow.BackColor = AppTheme.Background;
+        PdfExport.PrepareView(view);
         view.CustomDrawEmptyForeground += (_, e) => DrawEmptyMessage(view, e);
     }
 
