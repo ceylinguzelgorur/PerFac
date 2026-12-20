@@ -33,6 +33,12 @@ public class UserService : IUserService
         return _users.CountActive();
     }
 
+    public int CountPasswordRequests(User caller)
+    {
+        AdminGuard.EnsureAdmin(_users, caller);
+        return _users.CountPasswordRequests();
+    }
+
     public void Create(User caller, UserRole role, UserData data)
     {
         AdminGuard.EnsureAdmin(_users, caller);

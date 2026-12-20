@@ -30,14 +30,32 @@ public class AuthService : IAuthService
 
     public User Login(string username, string password)
     {
-        User? user = _users.GetAll().FirstOrDefault(u =>
-            string.Equals(u.Username, username.Trim(), StringComparison.OrdinalIgnoreCase));
+        User? user = FindByUsername(username);
 
         // G3: kullanıcı yok, pasif ya da şifre yanlış; üçünde de aynı mesaj verilir.
         if (user is not { IsActive: true } || !BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
             throw new BusinessRuleException("Kullanıcı adı veya şifre hatalı.");
 
+        // Giriş yapabilen kişi şifresini hatırlamıştır; bekleyen talebi Admin'i oyalamasın.
+        if (user.HasPasswordRequest)
+        {
+            user.ClosePasswordRequest();
+            _users.Update(user);
+        }
         return user;
+    }
+
+    public void RequestPasswordReset(string username)
+    {
+        if (string.IsNullOrWhiteSpace(username))
+            throw new BusinessRuleException("Kullanıcı adını girin.");
+
+        // GetById kaydı tazeler: giriş ekranı açıkken Admin kişiyi pasife almış ya da şifre vermiş olabilir.
+        if (FindByUsername(username) is not { } found || _users.GetById(found.Id) is not { IsActive: true } user)
+            return;
+
+        user.RequestPassword();
+        _users.Update(user);
     }
 
     public void ChangePassword(User caller, string currentPassword, string newPassword)
@@ -70,6 +88,10 @@ public class AuthService : IAuthService
         if (!GetAllowedScreens(caller).Contains(screen))
             throw new BusinessRuleException("Bu ekranı açma yetkiniz yok.");
     }
+
+    private User? FindByUsername(string username) =>
+        _users.GetAll().FirstOrDefault(u =>
+            string.Equals(u.Username, username.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>G2: en az 8 karakter, büyük harf, küçük harf ve rakam.</summary>
     private static void EnsureStrongPassword(string password)

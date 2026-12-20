@@ -14,6 +14,9 @@ public interface IUserService
     /// <summary>Aktif kullanıcı sayısı; Personel listesindeki gibi Admin hesapları da dahildir.</summary>
     int CountActive(User caller);
 
+    /// <summary>Giriş ekranından şifre talebi açmış kullanıcı sayısı (G5).</summary>
+    int CountPasswordRequests(User caller);
+
     /// <summary>Kullanıcıyı geçici şifreyle ekler; ilk girişte şifre değiştirmek zorunludur.</summary>
     void Create(User caller, UserRole role, UserData data);
 
@@ -25,7 +28,7 @@ public interface IUserService
     void Activate(User caller, int userId);
 
     /// <summary>
-    /// Şifresini unutan kullanıcıya rastgele bir geçici şifre verir (P2). Dönen şifre hiçbir yerde saklanmaz;
+    /// Şifresini unutan kullanıcıya rastgele bir geçici şifre verir (P2) ve varsa talebini kapatır. Dönen şifre hiçbir yerde saklanmaz;
     /// ekranda bir kez gösterilir.
     /// </summary>
     string ResetPassword(User caller, int userId);
