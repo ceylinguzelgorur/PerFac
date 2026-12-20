@@ -13,17 +13,15 @@ public class LoginForm : AppForm
     private readonly TextEdit _username = new();
     private readonly TextEdit _password = new();
     private readonly FormRules _rules;
-    private readonly LoginBackground _background = new() { Dock = DockStyle.Fill };
-
-    // Videonun üstünde saydamlık çalışmaz; bu yüzden kart opaktır.
-    private readonly Panel _card = new()
+    private readonly BackdropPanel _background = new() { Dock = DockStyle.Fill };
+    private readonly CardPanel _card = new()
     {
         Size = new Size(420, 430),
         Padding = new Padding(36, 34, 36, 12),
-        BackColor = AppTheme.Card
+        BorderColor = AppTheme.Accent
     };
 
-    public LoginForm(IAuthService authService)
+    public LoginForm(IAuthService authService) : base("PerFac.Resources.giris_background.jpg")
     {
         _authService = authService;
 
@@ -68,8 +66,6 @@ public class LoginForm : AppForm
         _card.Controls.Add(layout);
         _card.Controls.Add(Ui.CreateText("Personel ve izin yönetimi", 1, 44, AppTheme.Text));
         _card.Controls.Add(Ui.CreateText(Ui.AppName, 16, 56, AppTheme.Accent));
-        _card.Paint += (_, e) => ControlPaint.DrawBorder(e.Graphics, _card.ClientRectangle, AppTheme.Accent,
-            ButtonBorderStyle.Solid);
         _background.Controls.Add(_card);
         _background.SizeChanged += (_, _) => CenterCard();
         Controls.Add(_background);
@@ -84,26 +80,6 @@ public class LoginForm : AppForm
 
     /// <summary>Giriş başarılıysa dolar; pencere kapatılırsa null kalır.</summary>
     public User? AuthenticatedUser { get; private set; }
-
-    protected override void OnShown(EventArgs e)
-    {
-        base.OnShown(e);
-        CenterCard();
-        _background.StartVideo();
-    }
-
-    protected override void OnResize(EventArgs e)
-    {
-        base.OnResize(e);
-        _background?.SetPaused(WindowState == FormWindowState.Minimized); // Üst sınıfın kurucusunda henüz null'dır.
-    }
-
-    /// <summary>Giriş yapılınca ya da pencere kapatılınca video, ana pencere açılmadan durur.</summary>
-    protected override void OnFormClosed(FormClosedEventArgs e)
-    {
-        _background.StopVideo();
-        base.OnFormClosed(e);
-    }
 
     protected override void Dispose(bool disposing)
     {

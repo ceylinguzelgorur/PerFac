@@ -33,8 +33,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Giriş ekranı: video exe'nin yanında dosya olarak durur; açılamazsa gömülü resim gösterilir -->
-    <None Update="Resources\giris_background.mp4" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Giriş ekranının arka planı; programa gömülür, yanında ayrı dosya gerekmez -->
     <EmbeddedResource Include="Resources\giris_background.jpg" />
   </ItemGroup>
 

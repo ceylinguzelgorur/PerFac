@@ -5,8 +5,14 @@ namespace PerFac.Forms;
 /// <summary>Bütün pencerelerin ortak üst sınıfı.</summary>
 public abstract class AppForm : XtraForm
 {
-    /// <summary>Pencerenin ışık lekeli arka planı; cam paneller kendi arkalarını buradan çizer.</summary>
-    internal Backdrop Backdrop { get; } = new();
+    /// <param name="backgroundImage">Işık lekeleri yerine gösterilecek resim; gömülü kaynağın adı.</param>
+    protected AppForm(string? backgroundImage = null)
+    {
+        Backdrop = new Backdrop(backgroundImage);
+    }
+
+    /// <summary>Pencerenin arka planı; cam paneller kendi arkalarını buradan çizer.</summary>
+    internal Backdrop Backdrop { get; }
 
     /// <summary>
     /// Boyutları Windows ekran ölçeğine (%125, %150) göre büyütür.

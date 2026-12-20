@@ -13,14 +13,17 @@ public class CardPanel : BackdropPanel
         Padding = new Padding(16);
     }
 
+    /// <summary>Kenarlık rengi; verilmezse ince açık gri.</summary>
+    public Color BorderColor { get; init; } = AppTheme.GlassBorder;
+
     protected override void OnPaintBackground(PaintEventArgs e)
     {
         base.OnPaintBackground(e);
-        PaintGlass(e.Graphics, ClientRectangle, DeviceDpi / 96F);
+        PaintGlass(e.Graphics, ClientRectangle, DeviceDpi / 96F, BorderColor);
     }
 
     /// <summary>Verilen alana yuvarlak köşeli cam yüzeyi çizer.</summary>
-    public static void PaintGlass(Graphics graphics, Rectangle bounds, float scale)
+    public static void PaintGlass(Graphics graphics, Rectangle bounds, float scale, Color borderColor)
     {
         if (bounds.Width < 2 || bounds.Height < 2)
             return;
@@ -30,7 +33,7 @@ public class CardPanel : BackdropPanel
         var area = new RectangleF(bounds.X + 0.5F, bounds.Y + 0.5F, bounds.Width - 1.5F, bounds.Height - 1.5F);
         using GraphicsPath path = CreateRoundedPath(area, 12 * scale);
         using var fill = new SolidBrush(AppTheme.Glass);
-        using var border = new Pen(AppTheme.GlassBorder, scale);
+        using var border = new Pen(borderColor, scale);
         graphics.FillPath(fill, path);
         graphics.DrawPath(border, path);
         graphics.SmoothingMode = oldMode;
