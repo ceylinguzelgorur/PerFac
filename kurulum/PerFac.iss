@@ -204,8 +204,15 @@ begin
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
+var
+  Growth: Integer;
 begin
-  if CurPageID = wpFinished then
-    WizardForm.FinishedLabel.Caption := WizardForm.FinishedLabel.Caption + #13#10#13#10
-      + 'ÖNEMLİ: PerFac açılmadan önce MySQL 8 kurulu ve veritabanı oluşturulmuş olmalı.';
+  if CurPageID <> wpFinished then
+    Exit;
+  WizardForm.FinishedLabel.Caption := WizardForm.FinishedLabel.Caption + #13#10#13#10
+    + 'ÖNEMLİ: PerFac açılmadan önce MySQL 8 kurulu ve veritabanı oluşturulmuş olmalı.';
+  { Uyarı sığsın diye yazı alanı büyür, altındaki onay kutusu aynı kadar aşağı iner. }
+  Growth := WizardForm.AdjustLabelHeight(WizardForm.FinishedLabel);
+  WizardForm.RunList.Top := WizardForm.RunList.Top + Growth;
+  WizardForm.RunList.Height := WizardForm.RunList.Height - Growth;
 end;
