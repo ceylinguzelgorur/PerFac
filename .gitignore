@@ -433,3 +433,10 @@ appsettings.*.json
 
 # Yerel ekran görüntüleri
 ekranlar/
+
+# Veritabanı dökümleri, yerel araç dosyaları ve üretilen kurulum paketi
+*.sql
+CLAUDE.md
+.claude/
+handoff.md
+kurulum/cikti/
