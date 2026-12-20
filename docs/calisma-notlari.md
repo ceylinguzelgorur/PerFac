@@ -570,6 +570,62 @@ Ayrı bir portta açılan geçici MySQL sunucusunda denendi; gerçek `perfac` ve
 
 **Bilinen sınır:** Admin'in ekranı kendiliğinden yenilenmez; yeni talep, ana sayfa ya da Personeller yeniden açılınca görünür.
 
+## Adım 10: PDF çıktısı ve kurulum paketi
+
+### PDF çıktısı
+
+Raporlar, Personeller ve Denetim kaydı ekranlarında "PDF'e aktar" düğmesi var.
+
+| Parça | Görevi |
+| --- | --- |
+| `PdfExport.Save` | Dosya yerini sorar, PDF'i yazar, "Dosyayı aç" seçeneği sunar; bütün ekranlar bunu kullanır |
+| `PdfExport.PrepareView` | Tablonun yalnızca baskıda geçerli renkleri (DevExpress `AppearancePrint`) |
+| `BarChart.CreateForPrint` | Ekrandaki grafiğin beyaz kâğıda göre renklendirilmiş kopyası |
+| `RecordListControl.AddPdfButton` | Liste ekranlarının ortak PDF düğmesi (kalıtım) |
+
+- **Belge nasıl kuruluyor?** DevExpress `CompositeLink` üç parçayı alt alta koyar: başlık, grafik (varsa) ve tablo. Alt bilgide sayfa numarası yazar.
+- **Yetki yine serviste.** Raporlar `ReportService.EnsureCanExport`'u çağırır. Liste ekranları PDF'ten önce listeyi servisten yeniden okur; servis Admin değilse reddeder.
+- **Ekranda ne varsa o çıkar.** Filtre ve arama PDF'e de uygulanır; arama varsa başlığın altında yazar. Resim, "Kartı Gör" ve "Şifre talebi" sütunları PDF'e girmez.
+- **Türkçe harfler:** Segoe UI yazı tipi PDF'in içine gömülür, bu yüzden her bilgisayarda aynı görünür.
+- **Dosya başka programda açıksa** tek bir mesaj çıkar. PDF önce bellekte hazırlandığı için yarım dosya kalmaz.
+
+**Karşılaşılan sorun (raporda kullanılabilir):** Denetim kaydının ilk PDF'inde satırlar koyu çıktı. Satır rengini veren `RowStyle` olayı baskıda da çalışıyordu. Olay artık `GridControl.IsPrinting` doğruyken renk vermiyor.
+
+### Kurulum paketi nasıl üretilir
+
+1. Inno Setup bir kez kurulur: `winget install JRSoftware.InnoSetup`
+2. Proje klasöründe: `powershell -ExecutionPolicy Bypass -File kurulum\yayinla.ps1 -Setup`
+3. Sonuç: `kurulum\cikti\PerFac-Setup-1.0.exe`. Klasör `.gitignore`'dadır, repoya girmez.
+
+`-Setup` yazılmazsa yalnızca yayın klasörü (`kurulum\cikti\uygulama`) üretilir. Yayın .NET 8'i de içerir; hedef bilgisayara .NET kurmak gerekmez. Yayın klasöründe `appsettings` dosyası bulunursa betik durur.
+
+### Kurulum ne yapıyor
+
+- MySQL sunucusu, port, veritabanı adı, kullanıcı ve parolayı sorar; `appsettings.json`'u o anda üretir. Parola pakette ve repoda yoktur.
+- **Geçici şifre** de sorulur: veritabanı boşsa ilk `admin` hesabı bununla oluşur (G1), sonradan eklenen personel de ilk kez bununla girer.
+- Gemini anahtarı boş bırakılabilir; o zaman kural tabanlı asistan çalışır.
+- Kullanıcının kendi klasörüne kurulur (`%LOCALAPPDATA%\Programs\PerFac`). Yönetici izni gerekmez ve bilgisayardaki diğer standart kullanıcılar parolanın yazıldığı dosyayı okuyamaz.
+- Üstüne yeniden kurulurken eski ayarlar korunabilir ya da yeniden girilebilir.
+- Kaldırınca program ve `appsettings.json` silinir. Veritabanına ve `%APPDATA%\PerFac\Evraklar` klasöründeki evraklara dokunulmaz.
+
+- Sessiz kurulum: `PerFac-Setup-1.0.exe /VERYSILENT /SUPPRESSMSGBOXES /AYARLAR="C:\yol\ayarlar.ini"`. Parola komut satırında ve kurulum günlüğünde görünmesin diye dosyadan okunur; dosyanın biçimi `PerFac.iss` içinde yazar. Dosyada parola durduğu için kurulumdan sonra silinmelidir.
+
+### Nasıl denendi
+
+Ayrı portta açılan geçici bir MySQL sunucusunda, sahte değerlerle denendi; gerçek `perfac` veritabanına bağlanılmadı.
+
+- **PDF:** üç rapor, 44 kişilik Personel listesi ve 41 satırlık Denetim kaydı üretildi; Türkçe harflere, sayfa numarasına ve gömülü yazı tipine bakıldı. Dosya başka programda açıkken çıkan mesaj denendi.
+- **Kurulum:** sessiz ve pencereli kurulum, boş ve hatalı alan uyarıları, üstüne kurulum ve kaldırma denendi. İçinde `;`, tırnak, `\` ve Türkçe harf olan bir parolayla program veritabanına bağlandı. Kaldırınca klasör ve kısayollar silindi.
+- **Denenmeyenler:** "Dosyayı aç" düğmesi, PDF'i kâğıda basmak ve setup'ı .NET kurulu olmayan başka bir bilgisayarda çalıştırmak.
+
+### Bilinen sınırlar
+
+- **MySQL pakette yok.** MySQL 8, veritabanı ve kullanıcısı önceden hazır olmalı. Tabloları program ilk açılışta kendisi kurar.
+- **DevExpress deneme sürümüyle derlendi.** Program açılırken DevExpress'in tanıtım penceresi çıkabilir. Derleme uyarısı (DX1000) deneme sürümünün yeniden dağıtılamayacağını söyler; paket ders teslimi dışında paylaşılmadan önce lisans gerekir.
+- **Setup dosyası imzasızdır.** Windows SmartScreen "bilinmeyen yayımcı" uyarısı gösterebilir.
+- Parola `appsettings.json` içinde düz metin durur; dosyayı yalnızca kuran kullanıcı ve yöneticiler okuyabilir.
+- PDF'te grafik vektör çizimdir; grafiğin içindeki yazı aranamaz, aynı sayılar tabloda aranabilir.
+
 ## İleride eklenebilecekler
 
 Bunlar bilerek bu sürümün dışında bırakıldı; raporun "gelecek çalışmalar" bölümünde kullanılabilir.
