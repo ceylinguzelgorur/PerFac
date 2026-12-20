@@ -540,9 +540,8 @@ Ayrı bir portta açılan geçici MySQL sunucusunda denendi; gerçek `perfac` ve
 
 - **Renkler:** zemin `#0F1115`, vurgu turuncu `#FF7A1A`, yazı `#C9CED8`. Hepsi `AppTheme` içinde; yukarıdaki "Görünüm" bölümünde anlatılan eski renklerin yerine geçti. Skin: WXI, koyu palet (Darkness).
 - **Cam etkisi taklittir:** `Backdrop` ışık lekeli resmi bir kez üretir, `CardPanel` üstüne yarı saydam koyu dolgu sürer. Tablolar okunsun diye düz koyu bırakıldı.
-- **Hareket yalnızca girişte:** `Resources/giris_background.mp4` sessiz ve döngüde oynar. Windows Media Player bileşeni `VideoPlayer` içinde barındırılır, ek paket yoktur. Simge durumunda duraklar, giriş yapılınca silinir. Video exe'nin yanındaki `Resources` klasöründe dosya olarak durur; kurulum paketine de eklenmelidir.
-- **Yedek:** video yoksa, bozuksa ya da WMP kurulu değilse programa gömülü `giris_background.jpg` görünür.
-- **Bilinen durum:** WMP başa dönerken görüntü çok kısa donar ve kararır (ölçülen siyahlık 30-100 ms). Elle başa sarmak ve o anda resmi göstermek daha kötü sonuç verdi.
+- **Giriş arka planı sabit resimdir:** `Resources/giris_background.jpg` programa gömülüdür. Önce baloncuk animasyonu, sonra video denendi; eski bilgisayarda kastığı için ikisi de kaldırıldı.
+- **Ekran geçişi hızı:** cam arka plan her geçişte onlarca kez çizilir. `Graphics.DrawImage` yavaş kaldığı için `Backdrop` resmi `BitBlt` ile kopyalar; `MainForm.ShowControl` da ara çizimleri durdurur. Tam ekranda ana sayfa 1,8 saniyeden 0,6-0,8 saniyeye, Departmanlar 0,67 saniyeden 0,2 saniyeye indi.
 - **Giriş kutusundaki imleç** de biraz işlemci kullanır; bu DevExpress'in kendi solma efektidir, denenen ayarlarla kapanmadı.
 - **"Yaklaşan izinler" (admin):** servisler değişmesin diye her aktif personelin kartı ayrı ayrı okunur. Personel sayısı çok artarsa tek sorguluk bir servis metodu gerekir.
 - **Atlananlar:** personelin kart/tile görünümü, Kanban ve açılış ekranı (splash); isteğe bağlıydı, öncelik altı ekrandaydı.
