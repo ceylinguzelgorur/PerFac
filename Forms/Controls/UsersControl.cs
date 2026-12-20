@@ -1,4 +1,6 @@
+using DevExpress.Utils;
 using DevExpress.XtraEditors;
+using DevExpress.XtraEditors.Repository;
 using DevExpress.XtraGrid.Columns;
 using PerFac.Models;
 using PerFac.Services;
@@ -35,13 +37,16 @@ public class UsersControl : ManagedListControl<User>
         AddAvatarColumn(u => u);
         AddWrappingColumn(nameof(User.FullName), "Ad soyad", 190);
         AddColumn(nameof(User.Username), "Kullanıcı adı", 110);
-        AddColumn(nameof(User.Role), "Rol", 80);
+        GridColumn role = AddColumn(nameof(User.Role), "Rol", 80);
+        role.ColumnEdit = new RepositoryItemTextEdit();
+        role.AppearanceCell.TextOptions.HAlignment = HorzAlignment.Near; // Enum sayı sayılıp sağa yaslanmasın.
         GridColumn remaining = AddCalculatedColumn("RemainingDays", $"{DateTime.Today.Year} kalan izin", 135, typeof(int),
             u => _remainingDays.TryGetValue(u.Id, out int days) ? days : null);
         AddBadge(remaining, value => value is int days ? GetBalanceColor(days) : null);
         AddActiveColumn(nameof(User.IsActive));
         _passwordRequest = AddCalculatedColumn("PasswordRequest", "Şifre talebi", 120, typeof(string),
             u => u.HasPasswordRequest ? "Şifre istiyor" : null);
+        _passwordRequest.OptionsColumn.Printable = DefaultBoolean.False; // Listenin kendisiyle ilgili değil.
         _passwordRequest.MinWidth = 100; // Dar pencerede rozetin yazısı kesilmesin.
         AddBadge(_passwordRequest, value => value is string ? AppTheme.Danger : null);
         AddButtonColumn("Kartı Gör", 110, u => u.Role == UserRole.Employee, ShowCard);
@@ -51,6 +56,7 @@ public class UsersControl : ManagedListControl<User>
         SearchIn(nameof(User.FullName), nameof(User.Username), department.FieldName);
 
         _passwordButton = AddButton("Geçici şifre ver", AppIcons.Key, ResetSelectedPassword, width: 150);
+        AddPdfButton("Personel listesi", "personel-listesi", () => _summary!.Text);
         AddToToolbar(_departmentFilter);
         _summary = AddTitle("Personeller");
     }

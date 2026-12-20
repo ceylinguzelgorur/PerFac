@@ -1,5 +1,7 @@
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
+using DevExpress.XtraEditors.Repository;
+using DevExpress.XtraGrid.Columns;
 using PerFac.Models;
 using PerFac.Services;
 
@@ -27,8 +29,10 @@ public class AuditLogControl : RecordListControl<AuditLog>
 
         AddColumn(nameof(AuditLog.OccurredAt), "Zaman", 126).OptionsColumn.FixedWidth = true; // Saat kesilmesin.
         AddWrappingColumn($"{nameof(AuditLog.User)}.{nameof(User.FullName)}", "Yapan", 120);
-        AddBadge(AddColumn(nameof(AuditLog.Action), "İşlem", 140),
-            value => value is AuditAction action ? AppTheme.GetAuditColor(action) : null);
+        GridColumn action = AddColumn(nameof(AuditLog.Action), "İşlem", 140);
+        action.ColumnEdit = new RepositoryItemTextEdit();
+        AddBadge(action,
+            value => value is AuditAction type ? AppTheme.GetAuditColor(type) : null);
         AddWrappingColumn(nameof(AuditLog.Target), "Kime", 180);
         AddWrappingColumn(nameof(AuditLog.Description), "Açıklama", 240);
 
@@ -36,6 +40,8 @@ public class AuditLogControl : RecordListControl<AuditLog>
         AddToToolbar(_to);
         AddToToolbar(_userFilter);
         AddToToolbar(_actionFilter);
+        AddPdfButton("Denetim kaydı", "denetim-kaydi",
+            () => $"{_from.DateTime:dd.MM.yyyy} - {_to.DateTime:dd.MM.yyyy} • {_summary!.Text}", landscape: true);
         _summary = AddTitle("Denetim kaydı");
     }
 

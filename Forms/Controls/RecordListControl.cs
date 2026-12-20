@@ -102,6 +102,7 @@ public abstract class RecordListControl<T> : ScreenControl where T : class
             record => getUser(record) is { } user ? GetAvatar(user) : null);
         column.OptionsColumn.FixedWidth = true;
         column.OptionsColumn.AllowSort = DefaultBoolean.False;
+        column.OptionsColumn.Printable = DefaultBoolean.False;
         var editor = new RepositoryItemPictureEdit { SizeMode = PictureSizeMode.Clip, NullText = " " };
         _grid.RepositoryItems.Add(editor);
         column.ColumnEdit = editor;
@@ -127,6 +128,7 @@ public abstract class RecordListControl<T> : ScreenControl where T : class
     {
         GridColumn column = AddCalculatedColumn(text, " ", width, typeof(string),
             record => isAvailable(record) ? text : null);
+        column.OptionsColumn.Printable = DefaultBoolean.False;
         GridStyle.AddButton(_view, column,
             handle => _view.GetRow(handle) is T record && isAvailable(record),
             handle => onClick((T)_view.GetRow(handle)));
@@ -182,18 +184,35 @@ public abstract class RecordListControl<T> : ScreenControl where T : class
         return button;
     }
 
+    /// <summary>
+    /// Listeyi ekrandaki filtre ve aramayla PDF'e aktaran düğme. Liste önce servisten yeniden okunur;
+    /// böylece yetkiyi yine servis denetler ve PDF'e güncel kayıtlar girer.
+    /// </summary>
+    protected void AddPdfButton(string title, string fileName, Func<string> getSubtitle, bool landscape = false) =>
+        AddButton("PDF'e aktar", AppIcons.Pdf, () =>
+        {
+            if (!ReloadRecords())
+                return;
+
+            string subtitle = getSubtitle();
+            if (!string.IsNullOrEmpty(_view.FindFilterText))
+                subtitle += $" • Arama: \"{_view.FindFilterText}\", {_view.DataRowCount} sonuç";
+            Ui.TryRun(this, () => PdfExport.Save(this, title, subtitle,
+                $"{fileName}-{DateTime.Today:yyyy-MM-dd}.pdf", _view, landscape));
+        }, width: 130);
+
     protected void AddToToolbar(Control control)
     {
         control.Margin = new Padding(4);
         _toolbar.Controls.Add(control);
     }
 
-    /// <summary>Listeyi servisten yeniden okur; seçili kayıt seçili kalır.</summary>
-    protected void ReloadRecords()
+    /// <summary>Listeyi servisten yeniden okur; seçili kayıt seçili kalır. Okunamazsa false döner.</summary>
+    protected bool ReloadRecords()
     {
         int? selectedId = SelectedRecord is { } selected ? GetId(selected) : null;
 
-        Ui.TryRun(this, () => _grid.DataSource = LoadRecords());
+        bool isLoaded = Ui.TryRun(this, () => _grid.DataSource = LoadRecords());
         LeaveGroupHeader();
 
         for (int row = 0; row < _view.DataRowCount; row++)
@@ -202,6 +221,7 @@ public abstract class RecordListControl<T> : ScreenControl where T : class
                 _view.FocusedRowHandle = row;
         }
         UpdateButtons();
+        return isLoaded;
     }
 
     /// <summary>Kullanıcıya sorar, onaylarsa işlemi yapar ve listeyi yeniler.</summary>
@@ -278,7 +298,8 @@ public abstract class RecordListControl<T> : ScreenControl where T : class
             e.DisplayText = GetDisplayText(e.Value) ?? e.DisplayText;
         _view.RowStyle += (_, e) =>
         {
-            if ((e.State & (GridRowCellState.Focused | GridRowCellState.Selected)) != 0
+            // Ekranın koyu renkleri PDF'e taşınmaz.
+            if (_grid.IsPrinting || (e.State & (GridRowCellState.Focused | GridRowCellState.Selected)) != 0
                 || _view.GetRow(e.RowHandle) is not T record || GetRowColor(record) is not { } color)
                 return;
 
@@ -287,7 +308,7 @@ public abstract class RecordListControl<T> : ScreenControl where T : class
         };
         _view.RowCellStyle += (_, e) =>
         {
-            if (_view.GetRow(e.RowHandle) is T record)
+            if (!_grid.IsPrinting && _view.GetRow(e.RowHandle) is T record)
                 StyleCell(record, e.CellValue, e.Appearance);
         };
         _view.FocusedRowObjectChanged += (_, _) => UpdateButtons();
