@@ -17,6 +17,7 @@ public class UsersControl : ManagedListControl<User>
     private readonly User _caller;
     private readonly Badge _summary;
     private readonly SimpleButton _passwordButton;
+    private readonly GridColumn _passwordRequest;
     private readonly LookUpEdit _departmentFilter = new() { Width = 160 };
 
     // Kişinin Id'si ve bu yıl kalan yıllık izni. Admin hesapları ve pasif personel burada yoktur.
@@ -39,6 +40,10 @@ public class UsersControl : ManagedListControl<User>
             u => _remainingDays.TryGetValue(u.Id, out int days) ? days : null);
         AddBadge(remaining, value => value is int days ? GetBalanceColor(days) : null);
         AddActiveColumn(nameof(User.IsActive));
+        _passwordRequest = AddCalculatedColumn("PasswordRequest", "Şifre talebi", 120, typeof(string),
+            u => u.HasPasswordRequest ? "Şifre istiyor" : null);
+        _passwordRequest.MinWidth = 100; // Dar pencerede rozetin yazısı kesilmesin.
+        AddBadge(_passwordRequest, value => value is string ? AppTheme.Danger : null);
         AddButtonColumn("Kartı Gör", 110, u => u.Role == UserRole.Employee, ShowCard);
 
         GridColumn department = AddColumn($"{nameof(User.Department)}.{nameof(Department.Name)}", "Departman");
@@ -57,6 +62,9 @@ public class UsersControl : ManagedListControl<User>
             users = users.Where(u => u.DepartmentId == id).ToList();
         _remainingDays = _leaveService.GetAllBalances(_caller, DateTime.Today.Year)
             .ToDictionary(b => b.Employee.Id, b => b.Balance.RemainingDays);
+
+        // Bekleyen talep yokken boş sütun yer kaplamasın.
+        _passwordRequest.Visible = users.Any(u => u.HasPasswordRequest);
 
         // Listede görünen gruplar ve kişiler sayılır; filtre değişince rozet de değişir.
         _summary.Text = $"{users.Select(u => u.DepartmentId).Distinct().Count()} Departman • {users.Count} Personel";
@@ -121,7 +129,11 @@ public class UsersControl : ManagedListControl<User>
 
         string? password = null;
         ConfirmAndRun(
-            $"\"{user.FullName}\" için geçici şifre verilsin mi? İlk girişte yeni şifre belirlemesi istenecek.",
+            $"\"{user.FullName}\" için geçici şifre verilsin mi? İlk girişte yeni şifre belirlemesi istenecek."
+            + (user.HasPasswordRequest
+                ? $"\n\nTalep {user.PasswordRequestedAt:dd.MM.yyyy HH:mm} tarihinde giriş ekranından açıldı. "
+                  + "Talebi herkes açabilir; şifreyi vermeden önce isteyenin bu kişi olduğunu doğrulayın."
+                : string.Empty),
             () => password = _userService.ResetPassword(_caller, user.Id));
         if (password == null)
             return; // Vazgeçildi ya da işlem başarısız oldu.

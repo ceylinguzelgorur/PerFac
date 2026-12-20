@@ -11,6 +11,9 @@ namespace PerFac.Forms.Controls;
 /// </summary>
 public class WelcomeControl : ScreenControl
 {
+    private const int MaxTilesInNarrowRow = 3;
+    private const int TileRowHeight = 98; // %100 ölçekte bir kutu ve altındaki boşluk
+
     private readonly IUserService _userService;
     private readonly IDepartmentService _departmentService;
     private readonly ILeaveService _leaveService;
@@ -34,6 +37,8 @@ public class WelcomeControl : ScreenControl
     };
     private readonly TileGroup _group = new();
     private readonly List<Bitmap> _icons = [];
+    private int _tileRowCount = 1;
+    private bool _isScaled;
     private TableLayoutPanel? _cards;
 
     /// <param name="openScreen">Karta basılınca ilgili ekranı açar; yetkiyi ana pencere yine servise sorar.</param>
@@ -70,9 +75,12 @@ public class WelcomeControl : ScreenControl
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
         base.OnLoad(e);
+        _isScaled = true;
         ArrangeCards();
-        AutoScrollPosition = Point.Empty; // İlk odak listeye gidince ekran aşağı kaymış açılmasın.
     }
+
+    // Odak listeye gidince ekran kendiliğinden aşağı kaymasın; kaydırmayı yalnızca kullanıcı yapar.
+    protected override Point ScrollToControl(Control activeControl) => AutoScrollPosition;
 
     protected override void OnResize(EventArgs e)
     {
@@ -90,11 +98,14 @@ public class WelcomeControl : ScreenControl
     /// <summary>İki ana kart geniş pencerede yan yana, dar pencerede alt alta durur.</summary>
     private void ArrangeCards()
     {
-        if (_cards == null)
+        // Ölçekten önce verilen yükseklik ölçeklenince ikinci kez büyürdü.
+        if (_cards == null || !_isScaled)
             return;
 
         bool isNarrow = Width < LogicalToDeviceUnits(760);
-        AutoScrollMinSize = new Size(0, LogicalToDeviceUnits(!isNarrow ? 620 : _user.Role == UserRole.Admin ? 900 : 640));
+        ArrangeTiles(isNarrow);
+        int height = !isNarrow ? 620 : _user.Role == UserRole.Admin ? 900 : 640;
+        AutoScrollMinSize = new Size(0, LogicalToDeviceUnits(height + (_tileRowCount - 1) * TileRowHeight));
         if (_cards.ColumnCount == (isNarrow ? 1 : 2))
             return;
 
@@ -119,6 +130,18 @@ public class WelcomeControl : ScreenControl
         _cards.ResumeLayout();
     }
 
+    /// <summary>Şifre talebi kutusu da varsa dört kutu dar pencereye sığmaz; iki sıraya bölünür.</summary>
+    private void ArrangeTiles(bool isNarrow)
+    {
+        int rowCount = isNarrow && _group.Items.Count > MaxTilesInNarrowRow ? 2 : 1;
+        if (rowCount == _tileRowCount)
+            return;
+
+        _tiles.Height += LogicalToDeviceUnits((rowCount - _tileRowCount) * TileRowHeight);
+        _tiles.RowCount = rowCount;
+        _tileRowCount = rowCount;
+    }
+
     private void ShowAdminBoard()
     {
         int year = DateTime.Today.Year;
@@ -128,6 +151,13 @@ public class WelcomeControl : ScreenControl
             AppTheme.Accent, AppScreen.Employees);
         AddTile("Aktif departman", _departmentService.CountActive(_user).ToString(), AppIcons.Departments,
             AppTheme.Success, AppScreen.Departments);
+
+        int passwordRequests = _userService.CountPasswordRequests(_user);
+        if (passwordRequests > 0) // Nadir bir iş; bekleyen yokken yer kaplamasın.
+        {
+            AddTile("Şifre talebi", passwordRequests.ToString(), AppIcons.Key, AppTheme.Danger, AppScreen.Employees);
+            _tiles.ItemSize = 84; // Dördüncü kutu varsayılan pencerede de aynı sıraya sığsın.
+        }
 
         List<EmployeeBalance> balances = _leaveService.GetAllBalances(_user, year);
         // Dock sırası: son eklenen en alta yerleşir.

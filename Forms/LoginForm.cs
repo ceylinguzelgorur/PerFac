@@ -52,9 +52,11 @@ public class LoginForm : AppForm
         buttonItem.TextVisible = false;
         buttonItem.Padding = new DevExpress.XtraLayout.Utils.Padding(0, 0, 16, 2);
         var forgotLink = new HyperlinkLabelControl { Text = "Şifremi unuttum" };
-        forgotLink.Click += (_, _) => XtraMessageBox.Show(this,
-            "Şifrenizi sıfırlamak için yöneticinize başvurun.", Ui.AppName, MessageBoxButtons.OK,
-            MessageBoxIcon.Information);
+        forgotLink.Click += (_, _) =>
+        {
+            using var form = new ForgotPasswordForm(_authService, _username.Text);
+            form.ShowDialog(this);
+        };
         LayoutControlItem forgotItem = layout.AddItem(string.Empty, forgotLink);
         forgotItem.TextVisible = false;
         forgotItem.Padding = new DevExpress.XtraLayout.Utils.Padding(0, 0, 10, 2);
