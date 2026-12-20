@@ -52,6 +52,11 @@ public abstract class User
 
     public bool MustChangePassword { get; private set; }
 
+    /// <summary>Giriş ekranından şifre talebi açıldığı an; bekleyen talep yoksa null (G5).</summary>
+    public DateTime? PasswordRequestedAt { get; private set; }
+
+    public bool HasPasswordRequest => PasswordRequestedAt != null;
+
     public string FirstName
     {
         get => _firstName;
@@ -91,13 +96,23 @@ public abstract class User
     public void Activate() => IsActive = true;
 
     /// <summary>Kullanıcı silinmez, pasife alınır (P2).</summary>
-    public void Deactivate() => IsActive = false;
+    public void Deactivate()
+    {
+        IsActive = false;
+        ClosePasswordRequest();
+    }
+
+    /// <summary>Şifre talebi açar; zaten bekleyen talep varsa ilk tarihi korunur.</summary>
+    public void RequestPassword() => PasswordRequestedAt ??= DateTime.Now;
+
+    public void ClosePasswordRequest() => PasswordRequestedAt = null;
 
     /// <summary>Kullanıcının kendi belirlediği şifre.</summary>
     public void ChangePassword(string newPasswordHash)
     {
         PasswordHash = Require(newPasswordHash, "Şifre");
         MustChangePassword = false;
+        ClosePasswordRequest();
     }
 
     /// <summary>Başkasının verdiği geçici şifre; ilk girişte değiştirilmesi zorunludur.</summary>
@@ -105,6 +120,7 @@ public abstract class User
     {
         PasswordHash = Require(passwordHash, "Şifre");
         MustChangePassword = true;
+        ClosePasswordRequest();
     }
 
     // Biçim kuralları tek yerde durur; form da servis de bunları kullanır (H1).

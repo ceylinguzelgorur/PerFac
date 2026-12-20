@@ -38,6 +38,7 @@ public class PerFacDbContext : DbContext
             entity.Property(u => u.Email).HasMaxLength(User.MaxEmailLength);
             entity.Property(u => u.Phone).HasMaxLength(User.MaxPhoneLength);
             entity.Property(u => u.HireDate).HasColumnType("date");
+            entity.Ignore(u => u.HasPasswordRequest); // PasswordRequestedAt'tan hesaplanır.
             entity.HasIndex(u => u.Username).IsUnique();
             entity.HasIndex(u => u.Email).IsUnique();
 

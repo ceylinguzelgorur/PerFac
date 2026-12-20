@@ -28,4 +28,7 @@ public class UserRepository : Repository<User>, IUserRepository
         Context.Users.Any(u => u.DepartmentId == departmentId && u.IsActive));
 
     public int CountActive() => DatabaseErrors.Run(() => Context.Users.Count(u => u.IsActive));
+
+    public int CountPasswordRequests() => DatabaseErrors.Run(() =>
+        Context.Users.Count(u => u.IsActive && u.PasswordRequestedAt != null));
 }

@@ -226,6 +226,9 @@ namespace PerFac.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
 
+                    b.Property<DateTime?>("PasswordRequestedAt")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<string>("Phone")
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)");

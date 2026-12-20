@@ -17,4 +17,7 @@ public interface IUserRepository : IRepository<User>
     bool HasActiveUsers(int departmentId);
 
     int CountActive();
+
+    /// <summary>Şifre talebi bekleyen aktif kullanıcı sayısı.</summary>
+    int CountPasswordRequests();
 }
