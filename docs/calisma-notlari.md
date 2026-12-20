@@ -569,3 +569,12 @@ Ayrı bir portta açılan geçici MySQL sunucusunda denendi; gerçek `perfac` ve
 - **Tek Admin şifresini unutursa?** Talep açabilir ama onu görecek başka Admin yoktur. Bu yüzden ikinci bir Admin hesabı önerilir.
 
 **Bilinen sınır:** Admin'in ekranı kendiliğinden yenilenmez; yeni talep, ana sayfa ya da Personeller yeniden açılınca görünür.
+
+## İleride eklenebilecekler
+
+Bunlar bilerek bu sürümün dışında bırakıldı; raporun "gelecek çalışmalar" bölümünde kullanılabilir.
+
+- **Geçici şifreyi e-postayla iletmek:** şu an Admin şifreyi yüz yüze ya da telefonla iletir. Küçük işyerinde bu yeterlidir ve kimlik kontrolü aynı görüşmede yapılır. Personel farklı şehirlerdeyse ya da sayısı çok artarsa e-posta mantıklı olur. Gerekenler: `User` sınıfına e-posta alanı ve migration, gönderen bir hesap (şifresi repoya yazılmaz) ve internet. Program içi mesaj çözüm değildir, çünkü giriş yapamayan kişi mesajı göremez.
+- **Geçici şifreyi SMS ile iletmek:** telefon alanı (`Phone`) var ama boş bırakılabiliyor. Ücretli bir SMS hizmeti gerekir.
+- **Yeni talebin ekrana kendiliğinden düşmesi:** ana sayfa belli aralıklarla yenilenebilir. Şu an Admin talebi sayfayı yeniden açınca görür.
+- **"Yaklaşan izinler" için tek sorgu:** şu an her aktif personelin kartı ayrı okunur; personel sayısı çok artarsa tek sorguluk bir servis metodu gerekir.
